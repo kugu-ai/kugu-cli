@@ -1,0 +1,105 @@
+# Kugu CLI and MCP
+
+Generate App Store screenshots from three iPhone captures using the [Kugu API](https://kugu.ai/developers/).
+This repository contains the command-line client and local MCP server. The hosted service processes your images.
+
+[CLI guide](https://kugu.ai/developers/cli/) · [Release notes](CHANGELOG.md) · [Report a security issue](SECURITY.md)
+
+## Install
+
+Use Node.js 22.16 or newer. Download the versioned package from Kugu or the
+[GitHub release](https://github.com/musakurel/kugu-cli/releases/tag/v1.1.1).
+
+```sh
+npm install -g https://kugu.ai/developers/kugu-ai-cli-1.1.1.tgz
+kugu --version
+```
+
+To inspect the package before installing, download the archive and SHA256SUMS
+from the release, then run these commands in the download directory.
+
+```sh
+shasum -a 256 -c SHA256SUMS
+tar -tzf kugu-ai-cli-1.1.1.tgz
+npm install -g ./kugu-ai-cli-1.1.1.tgz
+```
+
+## Quick start
+
+```sh
+kugu login
+kugu whoami
+kugu generate home.png detail.png settings.png --app "My App" --out ./designs
+```
+
+Replace the three filenames with your own portrait captures. Use sample data.
+The command sends the images, filenames, app name and any brief to Kugu.
+Test sign-in gives you fixed layouts and sample headlines. Live access requires
+approval. See [data handling](https://kugu.ai/#privacy) before uploading.
+
+
+## Sign in
+
+```sh
+kugu login          # opens a browser, stores a key in ~/.config/kugu
+kugu logout         # removes the saved sign-in (revokes login-issued keys)
+```
+
+`kugu login` uses browser OAuth with PKCE against `https://kugu.ai` —
+the same flow remote MCP clients use. You can also set `KUGU_API_KEY` in the
+environment preferably through a secret manager. Create a key manually at
+https://kugu.ai/developers/keys/ if you prefer.
+
+## Commands
+
+```sh
+kugu whoami                    # key mode and remaining images
+kugu usage                     # same as whoami
+kugu keys                      # list API keys on this account
+kugu keys create --name "CI" [--live]
+kugu keys revoke KEY_ID
+kugu jobs                      # recent generations for this key
+kugu estimate --num-images 3
+kugu generate home.png detail.png settings.png --app "My App" \
+  --num-images 3 --out ./designs [--yes] [--callback https://example.com/hook]
+kugu status ID
+kugu download ID --out ./designs
+kugu mcp                       # run the local stdio MCP server
+```
+
+Live keys spend 97 US cents per output. `kugu generate` prints an estimate and
+asks for `--yes` (or `KUGU_ALLOW_LIVE=1`) before spending. For reliable retries, pass the same
+`--idempotency-key` with the same inputs. The CLI can also reuse the last
+submission key when it was saved successfully. Finished jobs
+stay downloadable for 24 hours; files are never overwritten.
+
+## MCP
+
+### Local (stdio)
+
+Run `kugu-mcp` over stdio. It reads `KUGU_API_KEY` (or the `kugu login` config).
+Set `KUGU_INPUT_DIR` and `KUGU_OUTPUT_DIR` to dedicated directories. Test jobs
+use fixed layouts. Live generation requires `KUGU_ALLOW_LIVE=1` and an exact
+`approved_live_cents` value.
+
+### Remote
+
+Add `https://kugu.ai/mcp` in any MCP client that supports remote servers. The
+client discovers OAuth sign-in automatically (`/.well-known/oauth-authorization-server`,
+`/.well-known/oauth-protected-resource`) and opens a consent page — no API key
+to paste. Remote `kugu_generate` takes three inline base64 or data-URL
+captures, and `kugu_download` returns PNGs inline.
+
+## Errors
+
+402 responses include `code:"insufficient_allowance"`, `remaining`, `required`
+and `resets_at` (test keys). 409 idempotency mismatches include the existing
+`job_id`. See https://kugu.ai/developers/api/ for the full reference.
+
+## Development
+
+Run `npm ci --ignore-scripts` and `npm test`. The tests use a local HTTP server
+and require no Kugu credentials. Inspect release contents with `npm pack --dry-run`.
+
+The client is distributed under the [MIT license](LICENSE). Use of the hosted
+service is subject to the [Kugu terms](https://kugu.ai/#terms).

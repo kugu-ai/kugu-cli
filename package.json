@@ -1,0 +1,31 @@
+{
+  "name": "@kugu-ai/cli",
+  "version": "1.1.1",
+  "type": "module",
+  "description": "Kugu screenshot CLI and local Model Context Protocol server",
+  "homepage": "https://kugu.ai/developers/cli/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/musakurel/kugu-cli.git"
+  },
+  "bugs": "https://github.com/musakurel/kugu-cli/issues",
+  "license": "MIT",
+  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/" },
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "keywords": ["kugu", "cli", "mcp", "app-store", "screenshots"],
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "files": [
+    "auth.mjs", "cli.mjs", "client.mjs", "config.mjs", "mcp.mjs", "tools.mjs",
+    "SECURITY.md", "CHANGELOG.md"
+  ],
+  "bin": {
+    "kugu": "cli.mjs",
+    "kugu-mcp": "mcp.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  }
+}

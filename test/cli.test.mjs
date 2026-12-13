@@ -1,0 +1,62 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {execFile} from 'node:child_process'
+import {promisify} from 'node:util'
+import {fileURLToPath} from 'node:url'
+import {join} from 'node:path'
+import {tmpdir} from 'node:os'
+import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises'
+import {createServer} from 'node:http'
+import {once} from 'node:events'
+import {estimate,usage} from '../client.mjs'
+
+async function fixture(t,status=204){
+  const dir=await mkdtemp(join(tmpdir(),'kugu-test-'))
+  const requests=[]
+  const server=createServer((req,res)=>{
+    requests.push([req.method,req.url,req.headers.authorization])
+    res.writeHead(status,{'Content-Type':'application/json'})
+    res.end(JSON.stringify(status===200?{mode:'live',remaining:10}:{error:'Request failed'}))
+  })
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  t.after(async()=>{server.close();await rm(dir,{recursive:true,force:true})})
+  const origin='http://127.0.0.1:'+server.address().port
+  const file=join(dir,'config.json')
+  await writeFile(file,JSON.stringify({api_key:'saved',origin,key_id:'login-key'}))
+  const run=(...args)=>promisify(execFile)(process.execPath,
+    [fileURLToPath(new URL('../cli.mjs',import.meta.url)),...args],
+    {env:{KUGU_CONFIG_DIR:dir,KUGU_API_KEY:'external',KUGU_ORIGIN:origin}})
+  return {requests,file,run,origin}
+}
+
+test('logout revokes the saved login even when another key is in the environment',async t=>{
+  const {run,requests,file}=await fixture(t)
+  assert.match((await run('logout')).stdout,/was revoked/)
+  assert.deepEqual(requests,[['DELETE','/api/v1/keys/login-key','Bearer saved']])
+  await assert.rejects(readFile(file),{code:'ENOENT'})
+  assert.match((await run('logout')).stdout,/No saved login/)
+  assert.equal(requests.length,1)
+})
+
+test('logout clears local credentials but reports remote failure',async t=>{
+  const {run,file}=await fixture(t,503)
+  await assert.rejects(run('logout'),{code:1,stdout:'',stderr:/Could not confirm key revocation/})
+  await assert.rejects(readFile(file),{code:'ENOENT'})
+})
+
+test('server errors include status and message',async t=>{
+  const {origin}=await fixture(t,401)
+  await assert.rejects(usage({origin,key:'invalid'}),/401 Request failed/)
+})
+
+test('the CLI stops before upload without live confirmation',async t=>{
+  const {run,requests}=await fixture(t,200)
+  await assert.rejects(run('generate','1.png','2.png','3.png','--app','Test'),{code:1,stderr:/--yes/})
+  assert.deepEqual(requests,[['GET','/api/v1/usage','Bearer external']])
+})
+
+test('estimate checks the supported image count',()=>{
+  assert.equal(estimate(3).live_usd_cents,291)
+  for(const n of [0,7,1.5])assert.throws(()=>estimate(n))
+})
