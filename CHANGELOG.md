@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.3
+
+- Save new logins by replacing the old file atomically with an owner-only file on POSIX systems.
+- Build release archives in GitHub Actions and publish through npm trusted publishing.
+
 ## 1.1.2
 
 - Use the npm scope owned by Kugu, `@kuguai/cli`. The command names remain `kugu` and `kugu-mcp`.

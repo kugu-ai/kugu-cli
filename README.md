@@ -15,12 +15,18 @@ kugu --version
 ```
 
 To inspect the package before installing, download the archive and SHA256SUMS
-from the [GitHub release](https://github.com/musakurel/kugu-cli/releases/tag/v1.1.2), then run these commands in the download directory.
+from the [GitHub release](https://github.com/musakurel/kugu-cli/releases/tag/v1.1.3), then run these commands in the download directory.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-tar -tzf kuguai-cli-1.1.2.tgz
-npm install -g ./kuguai-cli-1.1.2.tgz
+tar -tzf kuguai-cli-1.1.3.tgz
+npm install -g ./kuguai-cli-1.1.3.tgz
+```
+
+To verify the build with GitHub CLI, run this in the download directory.
+
+```sh
+gh attestation verify kuguai-cli-1.1.3.tgz --repo musakurel/kugu-cli
 ```
 
 ## Quick start

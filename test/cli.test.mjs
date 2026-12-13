@@ -5,7 +5,7 @@ import {promisify} from 'node:util'
 import {fileURLToPath} from 'node:url'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
-import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises'
+import {mkdtemp,readFile,rm,writeFile,stat,chmod} from 'node:fs/promises'
 import {createServer} from 'node:http'
 import {once} from 'node:events'
 import {estimate,usage} from '../client.mjs'
@@ -59,4 +59,19 @@ test('the CLI stops before upload without live confirmation',async t=>{
 test('estimate checks the supported image count',()=>{
   assert.equal(estimate(3).live_usd_cents,291)
   for(const n of [0,7,1.5])assert.throws(()=>estimate(n))
+})
+
+
+test('saving a login replaces a permissive config with an owner-only file',{skip:process.platform==='win32'},async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'kugu-config-'))
+  t.after(()=>rm(dir,{recursive:true,force:true}))
+  const file=join(dir,'config.json')
+  await writeFile(file,'{}')
+  await chmod(file,0o644)
+  const configUrl=new URL('../config.mjs',import.meta.url).href
+  await promisify(execFile)(process.execPath,['--input-type=module','-e',
+    'import {saveConfig} from '+JSON.stringify(configUrl)+'; await saveConfig({api_key:"sample"})'],
+    {env:{KUGU_CONFIG_DIR:dir}})
+  assert.equal((await stat(file)).mode&0o777,0o600)
+  assert.deepEqual(JSON.parse(await readFile(file,'utf8')),{api_key:'sample'})
 })

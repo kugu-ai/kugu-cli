@@ -1,4 +1,5 @@
-import {readFile,writeFile,mkdir,rm} from 'node:fs/promises'
+import {readFile,writeFile,mkdir,rm,rename} from 'node:fs/promises'
+import {randomUUID} from 'node:crypto'
 import {join} from 'node:path'
 import {homedir} from 'node:os'
 
@@ -11,7 +12,14 @@ export async function loadConfig(){
 export async function saveConfig(config){
   const dir=configDir()
   await mkdir(dir,{recursive:true,mode:0o700})
-  await writeFile(join(dir,'config.json'),JSON.stringify(config,null,2)+'\n',{mode:0o600})
+  // Replacing the file keeps the new key private even if an old file was shared.
+  const tmp=join(dir,'.login-'+randomUUID())
+  try{
+    await writeFile(tmp,JSON.stringify(config,null,2)+'\n',{flag:'wx',mode:0o600})
+    await rename(tmp,join(dir,'config.json'))
+  }finally{
+    await rm(tmp,{force:true})
+  }
 }
 export async function clearConfig(){
   await rm(join(configDir(),'config.json'),{force:true})
