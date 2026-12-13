@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.musakurel/kugu",
   "title": "Kugu — App Store Screenshot Designer",
-  "description": "Design 1320 x 2868 iPhone App Store screenshots from an App Store URL or 3 captures ($0.97/img, 12 free test/day).",
+  "description": "Design 1320x2868 iPhone App Store screenshots from an App Store URL or 3 captures ($0.97/img).",
   "version": "1.2.1",
   "websiteUrl": "https://kugu.ai/developers/mcp/",
   "icons": [
