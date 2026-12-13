@@ -7,21 +7,20 @@ This repository contains the command-line client and local MCP server. The hoste
 
 ## Install
 
-Use Node.js 22.16 or newer. Download the versioned package from Kugu or the
-[GitHub release](https://github.com/musakurel/kugu-cli/releases/tag/v1.1.1).
+Use Node.js 22.16 or newer. The Kugu npm package is [@kuguai/cli](https://www.npmjs.com/package/@kuguai/cli).
 
 ```sh
-npm install -g https://kugu.ai/developers/kugu-ai-cli-1.1.1.tgz
+npm install -g @kuguai/cli
 kugu --version
 ```
 
 To inspect the package before installing, download the archive and SHA256SUMS
-from the release, then run these commands in the download directory.
+from the [GitHub release](https://github.com/musakurel/kugu-cli/releases/tag/v1.1.2), then run these commands in the download directory.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-tar -tzf kugu-ai-cli-1.1.1.tgz
-npm install -g ./kugu-ai-cli-1.1.1.tgz
+tar -tzf kuguai-cli-1.1.2.tgz
+npm install -g ./kuguai-cli-1.1.2.tgz
 ```
 
 ## Quick start

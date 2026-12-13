@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2
+
+- Use the npm scope owned by Kugu, `@kuguai/cli`. The command names remain `kugu` and `kugu-mcp`.
+- Install with `npm install -g @kuguai/cli`. Existing login settings and saved keys continue to work.
+
 ## 1.1.1
 
 - Report failed key revocation on logout and clear the local login even when offline.

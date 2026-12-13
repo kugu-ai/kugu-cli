@@ -1,6 +1,6 @@
 {
-  "name": "@kugu-ai/cli",
-  "version": "1.1.1",
+  "name": "@kuguai/cli",
+  "version": "1.1.2",
   "type": "module",
   "description": "Kugu screenshot CLI and local Model Context Protocol server",
   "homepage": "https://kugu.ai/developers/cli/",
