@@ -1,7 +1,10 @@
-# Kugu CLI and MCP
+# Kugu CLI and MCP for App Store screenshots
 
-Generate App Store screenshots from three iPhone captures using the [Kugu API](https://kugu.ai/developers/).
-This repository contains the command-line client and local MCP server. The hosted service processes your images.
+Kugu generates one to six **1320 × 2868 iPhone PNGs** from three portrait captures. Both the CLI and MCP server also accept an [App Store URL or numeric app ID](https://kugu.ai/learn/app-store-link/) and fetch the first three iPhone screenshots. The hosted [Kugu API](https://kugu.ai/developers/api/) processes the images.
+
+[Pricing](https://kugu.ai/pricing/) is **$0.97 USD per generated screenshot**. Three cost $2.91 and six cost $5.82. The $5 welcome credit is a one-time balance shared by Studio, CLI, API and MCP. You can estimate a job for free.
+
+Use Kugu for finished iPhone artwork. If you need editable layers or native iPad or Android designs, start with a design editor. [Compare workflows](https://kugu.ai/compare/best-app-store-screenshot-tools/) or [see examples](https://kugu.ai/developers/mcp/).
 
 [CLI guide](https://kugu.ai/developers/cli/) · [MCP guide](https://kugu.ai/developers/mcp/) · [Console](https://kugu.ai/developers/keys/) · [Release notes](CHANGELOG.md) · [Security](SECURITY.md)
 
@@ -42,7 +45,8 @@ gh attestation verify kuguai-cli-1.3.0.tgz --repo musakurel/kugu-cli
 
 ```sh
 kugu login
-kugu credits add 10
+kugu estimate --num-images 3
+# Run after approving the $2.91 charge for the default three images.
 kugu generate home.png detail.png settings.png --app "My App" --yes --out ./designs
 ```
 
@@ -52,7 +56,7 @@ Or pull directly from an App Store link:
 kugu generate --app-store https://apps.apple.com/us/app/obsidian-connected-notes/id1557175442 --yes
 ```
 
-Every live image costs **$0.97 USD** across Kugu Studio, CLI, and HTTP API. Sign in to receive **$5 in one-time welcome credit**. This covers five images with $0.15 left. Run `kugu login` again to replace a retired key. See [data handling](https://kugu.ai/#privacy) before uploading.
+The `--yes` flag approves the charge. Check your balance with `kugu credits`. Run `kugu login` again to replace a retired key. See [data handling](https://kugu.ai/#privacy) before uploading.
 
 
 ## Sign in
