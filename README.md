@@ -27,18 +27,18 @@ npx skills add kugu-ai/kugu-cli
 ```
 
 To inspect the package before installing, download the archive and SHA256SUMS
-from the [GitHub release](https://github.com/kugu-ai/kugu-cli/releases/tag/v1.3.0), then run these commands in the download directory.
+from the [GitHub release](https://github.com/kugu-ai/kugu-cli/releases/tag/v1.3.1), then run these commands in the download directory.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-tar -tzf kuguai-cli-1.3.0.tgz
-npm install -g ./kuguai-cli-1.3.0.tgz
+tar -tzf kuguai-cli-1.3.1.tgz
+npm install -g ./kuguai-cli-1.3.1.tgz
 ```
 
 To verify the build with GitHub CLI, run this in the download directory.
 
 ```sh
-gh attestation verify kuguai-cli-1.3.0.tgz --repo kugu-ai/kugu-cli
+gh attestation verify kuguai-cli-1.3.1.tgz --repo kugu-ai/kugu-cli
 ```
 
 ## Quick start

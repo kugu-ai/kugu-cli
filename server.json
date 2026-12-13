@@ -3,7 +3,7 @@
   "name": "ai.kugu/kugu",
   "title": "Kugu — App Store Screenshot Designer",
   "description": "Design 1320x2868 iPhone App Store screenshots from an App Store URL or 3 captures ($0.97/img).",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "websiteUrl": "https://kugu.ai/developers/mcp/",
   "icons": [
     {
@@ -22,6 +22,50 @@
     {
       "type": "streamable-http",
       "url": "https://kugu.ai/mcp"
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@kuguai/cli",
+      "version": "1.3.1",
+      "runtimeHint": "npx",
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp",
+          "description": "Start the local Kugu MCP server over stdio"
+        }
+      ],
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "KUGU_API_KEY",
+          "description": "Optional Kugu API key from https://kugu.ai/developers/keys/ (not needed if signed in via kugu login)",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "KUGU_INPUT_DIR",
+          "description": "Local folder containing approved portrait iPhone screenshots (optional when using app_store_url)",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "KUGU_OUTPUT_DIR",
+          "description": "Local folder where completed 1320x2868 PNG screenshots will be saved",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "KUGU_ALLOW_LIVE",
+          "description": "Set to 1 to allow billable live AI generations ($0.97/image) from local stdio MCP",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
     }
   ]
 }

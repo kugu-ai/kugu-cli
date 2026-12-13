@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1
+
+- Move source, release signing, Homebrew and agent skill setup to the Kugu GitHub organization.
+- Register local MCP installs under the verified `ai.kugu/kugu` name.
+
 ## 1.3.0
 
 - Retire free test generation. Each signed-in account receives $5 in one-time credit across Studio, CLI, HTTP API and MCP.
