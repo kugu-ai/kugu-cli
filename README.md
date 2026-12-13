@@ -24,18 +24,18 @@ npx skills add musakurel/kugu-cli
 ```
 
 To inspect the package before installing, download the archive and SHA256SUMS
-from the [GitHub release](https://github.com/musakurel/kugu-cli/releases/tag/v1.2.1), then run these commands in the download directory.
+from the [GitHub release](https://github.com/musakurel/kugu-cli/releases/tag/v1.3.0), then run these commands in the download directory.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-tar -tzf kuguai-cli-1.2.1.tgz
-npm install -g ./kuguai-cli-1.2.1.tgz
+tar -tzf kuguai-cli-1.3.0.tgz
+npm install -g ./kuguai-cli-1.3.0.tgz
 ```
 
 To verify the build with GitHub CLI, run this in the download directory.
 
 ```sh
-gh attestation verify kuguai-cli-1.2.1.tgz --repo musakurel/kugu-cli
+gh attestation verify kuguai-cli-1.3.0.tgz --repo musakurel/kugu-cli
 ```
 
 ## Quick start
@@ -52,7 +52,7 @@ Or pull directly from an App Store link:
 kugu generate --app-store https://apps.apple.com/us/app/obsidian-connected-notes/id1557175442 --yes
 ```
 
-Every live image costs **$0.97 USD** across Kugu Studio, CLI, and HTTP API. Pass `--test` to `kugu login` for 12 free daily test renders with fixed layouts. See [data handling](https://kugu.ai/#privacy) before uploading.
+Every live image costs **$0.97 USD** across Kugu Studio, CLI, and HTTP API. Sign in to receive **$5 in one-time welcome credit**. This covers five images with $0.15 left. Run `kugu login` again to replace a retired key. See [data handling](https://kugu.ai/#privacy) before uploading.
 
 
 ## Sign in
@@ -76,7 +76,7 @@ kugu credits add 10            # add $10, $20, or $50 via Dodo Payments
 kugu credits auto-topup setup --threshold 5 --amount 20 --monthly-limit 100
 kugu open [dashboard|billing|keys|requests|studio]
 kugu keys                      # list API keys on this account
-kugu keys create --name "CI" [--live | --test]
+kugu keys create --name "CI"
 kugu keys revoke KEY_ID
 kugu jobs                      # recent generations for this key
 kugu estimate --num-images 3
@@ -101,8 +101,7 @@ stay downloadable for 24 hours; files are never overwritten.
 ### Local (stdio)
 
 Run `kugu-mcp` over stdio. It reads `KUGU_API_KEY` (or the `kugu login` config).
-Set `KUGU_INPUT_DIR` and `KUGU_OUTPUT_DIR` to dedicated directories. Test jobs
-use fixed layouts. Live generation requires `KUGU_ALLOW_LIVE=1` and an exact
+Set `KUGU_INPUT_DIR` and `KUGU_OUTPUT_DIR` to dedicated directories. Generation requires `KUGU_ALLOW_LIVE=1` and an exact
 `approved_live_cents` value.
 
 ### Remote (recommended)
@@ -122,7 +121,7 @@ Add `https://kugu.ai/mcp` in any MCP client that supports remote Streamable HTTP
 ## Errors
 
 402 responses include `code:"insufficient_allowance"`, `remaining`, `required`
-and `resets_at` (test keys). 409 idempotency mismatches include the existing
+and `required_cents`. 409 idempotency mismatches include the existing
 `job_id`. See https://kugu.ai/developers/api/ for the full reference.
 
 ## Development

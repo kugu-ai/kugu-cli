@@ -11,6 +11,7 @@ const appStore=z.string().max(512).optional().describe('Optional Apple App Store
 // mode 'stdio': screens are filenames under KUGU_INPUT_DIR (or app_store_url), downloads write files.
 // mode 'http':  images are inline base64 captures (or app_store_url), downloads return image content.
 export function registerKuguTools(server,{mode='stdio',auth,env=process.env}={}){
+  auth={...auth,source:'mcp'}
   const tool=(name,title,description,inputSchema,fn,readOnlyHint=true)=>{
     server.registerTool(name,{title,description,inputSchema,annotations:{title,readOnlyHint,destructiveHint:false,idempotentHint:readOnlyHint,openWorldHint:!readOnlyHint}},
       async input=>{
@@ -21,8 +22,8 @@ export function registerKuguTools(server,{mode='stdio',auth,env=process.env}={})
         }catch(e){return {isError:true,content:[{type:'text',text:e.message}]}}
       })
   }
-  tool('kugu_estimate','Estimate Screenshot Cost','Quote test (free) and live ($0.97/image) prices in US cents without uploading or spending.',{num_images:count},args=>estimate(args.num_images))
-  tool('kugu_usage','Check Account & Credit Balance','Get key mode, USD credit balance, remaining images, auto top-up status, and daily test quota.',{},args=>usage(auth))
+  tool('kugu_estimate','Estimate Screenshot Cost','Quote live prices ($0.97/image) in US cents without uploading or spending.',{num_images:count},args=>estimate(args.num_images))
+  tool('kugu_usage','Check Account & Credit Balance','Get key mode, USD credit balance, remaining images and auto top-up status.',{},args=>usage(auth))
   tool('kugu_jobs','List Recent Generations','List this key\'s recent screenshot generation jobs, newest first.',{limit:z.number().int().min(1).max(50).default(20)},args=>jobs(auth,args.limit))
   tool('kugu_status','Check Generation Status','Check a generation job status and output image URLs. Wait a few seconds between polls.',id,args=>status(args.id,auth))
 
@@ -52,14 +53,12 @@ export function registerKuguTools(server,{mode='stdio',auth,env=process.env}={})
   tool('kugu_generate','Generate App Store Screenshots',generateDescription,generateSchema,async input=>{
     const k=await usage(auth)
     if(k.remaining<input.num_images&&!(k.mode==='live'&&k.auto_topup_enabled))
-      throw Error(`Only ${k.remaining} image${k.remaining===1?'':'s'} remaining${k.mode==='test'?' today':''}; this job needs ${input.num_images}. Top up credits at https://kugu.ai/developers/keys/#billing`)
-    if(k.mode!=='test'){
-      const need=estimate(input.num_images).live_usd_cents
-      if(mode==='stdio'&&env.KUGU_ALLOW_LIVE!=='1')
-        throw Error(`Live local MCP jobs require KUGU_ALLOW_LIVE=1 in the server environment and approved_live_cents=${need} ($${(need/100).toFixed(2)} USD).`)
-      if(input.approved_live_cents!==need)
-        throw Error(`Live generation costs $${(need/100).toFixed(2)} USD. Confirm with the user and pass approved_live_cents=${need}.`)
-    }
+      throw Error(`Only ${k.remaining} image${k.remaining===1?'':'s'} remaining; this job needs ${input.num_images}. Top up credits at https://kugu.ai/developers/keys/#billing`)
+    const need=estimate(input.num_images).live_usd_cents
+    if(mode==='stdio'&&env.KUGU_ALLOW_LIVE!=='1')
+      throw Error(`Live local MCP jobs require KUGU_ALLOW_LIVE=1 in the server environment and approved_live_cents=${need} ($${(need/100).toFixed(2)} USD).`)
+    if(input.approved_live_cents!==need)
+      throw Error(`Live generation costs $${(need/100).toFixed(2)} USD. Confirm with the user and pass approved_live_cents=${need}.`)
     if(input.app_store_url){
       const store=await fetchAppStore(input.app_store_url)
       const appName=(input.app_name||store.appName).slice(0,65)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Retire free test generation. Each signed-in account receives $5 in one-time credit across Studio, CLI, HTTP API and MCP.
+- Run `kugu login` to replace a retired key. Generation requires explicit spending approval at $0.97 per image.
+- Distinguish CLI and MCP requests in the Kugu dashboard.
+
 ## 1.2.1
 
 - Allow live generations over remote HTTP MCP (`https://kugu.ai/mcp`) using OAuth-authorized live keys and explicit `approved_live_cents` confirmation without requiring a server-side `KUGU_ALLOW_LIVE` override.

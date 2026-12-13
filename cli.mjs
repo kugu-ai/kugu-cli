@@ -37,7 +37,7 @@ function ago(ts){
 const help=`${c.bold(`Kugu ${pkg.version}`)} · App Store screenshot design ($0.97/image across Studio & CLI)
 
 ${c.bold('Authentication & account')}
-  kugu login [--live | --test]          Sign in via browser OAuth (defaults to --live)
+  kugu login                           Sign in via browser OAuth
   kugu logout                           Revoke the saved login key and clear this device
   kugu whoami                           Show key mode, USD balance, and remaining images
   kugu open [dashboard|billing|keys|requests|studio]
@@ -63,12 +63,12 @@ ${c.bold('Generate screenshots')}
 
 ${c.bold('API keys & MCP')}
   kugu keys                             List API keys on this account
-  kugu keys create --name X [--live | --test]
+  kugu keys create --name X
   kugu keys revoke KEY_ID
   kugu mcp                              Start local stdio MCP server
 
 Flags: --json (machine-readable output), --api-key KEY, --origin URL
-Every live image costs $0.97 USD (--yes required). Test keys render fixed layouts free (12/day).
+Every live image costs $0.97 USD (--yes required). Each account gets $5 in one-time welcome credit.
 https://kugu.ai/developers/cli/`
 
 async function run(){
@@ -76,7 +76,7 @@ async function run(){
   const {positionals:[cmd,...args],values:v}=parseArgs({allowPositionals:true,options:{
     help:{...bool,short:'h'},version:bool,json:bool,app:str,'app-store':str,brief:str,
     'num-images':str,num_images:str,out:str,'no-wait':bool,'no-open':bool,
-    'idempotency-key':str,'api-key':str,yes:bool,live:bool,test:bool,name:str,
+    'idempotency-key':str,'api-key':str,yes:bool,live:bool,name:str,
     origin:str,callback:str,threshold:str,amount:str,'monthly-limit':str
   }})
   if(v.version)return console.log(pkg.version)
@@ -92,7 +92,7 @@ async function run(){
   if(cmd==='estimate'){
     const e=estimate(n)
     if(!pretty)return print(e)
-    console.log(`${c.bold(n+' image'+(n===1?'':'s'))}  ·  Live: ${c.cyan(usd(e.live_usd_cents))} ($0.97/image)  ·  Test: ${c.green('free')}`)
+    console.log(`${c.bold(n+' image'+(n===1?'':'s'))}  ·  Live: ${c.cyan(usd(e.live_usd_cents))} ($0.97/image)`)
     return
   }
 
@@ -117,7 +117,7 @@ async function run(){
   if(cmd==='login'){
     const config=await loadConfig()
     const origin=v.origin||process.env.KUGU_ORIGIN||config.origin||DEFAULT_ORIGIN
-    const scope=v.test?'test':'live'
+    const scope='live'
     const token=await login({origin,scope})
     const u=await usage({key:token.access_token,origin})
     const out={signed_in:true,email:u.email,mode:u.mode,balance_cents:u.balance_cents,remaining:u.remaining}
@@ -150,8 +150,6 @@ async function run(){
     if(u.mode==='live'){
       console.log(`  Balance:      ${c.bold(usd(u.available_cents??u.balance_cents))} (${u.remaining} live images at $0.97)`)
       console.log(`  Auto Top-Up:  ${u.auto_topup_enabled?c.green('Enabled'):c.dim('Off')}`)
-    }else{
-      console.log(`  Test quota:   ${u.remaining} / ${u.quota} remaining today (resets ${u.resets_at})`)
     }
     return
   }
@@ -226,8 +224,8 @@ async function run(){
   if(cmd==='keys'){
     if(args[0]==='create'){
       const name=v.name||args[1]
-      if(!name)throw Error('Use: kugu keys create --name "My script" [--live | --test]')
-      const mode=v.test?'test':'live'
+      if(!name)throw Error('Use: kugu keys create --name "My script"')
+      const mode='live'
       const made=await createKey({name,mode},auth)
       if(!pretty){
         console.error('Key ID '+made.id+'. Save the token now — it is shown once.')
@@ -272,11 +270,11 @@ async function run(){
     const appStoreRef=v['app-store']
     if(!appStoreRef&&!v.app)throw Error('Provide --app "App name" (or pass --app-store <url>).')
     const u=await usage(auth)
-    const price=u.mode==='test'?0:estimate(n).live_usd_cents
-    console.error(`Estimate: ${n} image${n===1?'':'s'} · ${u.mode} · ${price?usd(price):'free'} · ${u.remaining} remaining${u.mode==='live'?' ('+usd(u.available_cents??u.balance_cents)+' balance)':''}`)
+    const price=estimate(n).live_usd_cents
+    console.error(`Estimate: ${n} image${n===1?'':'s'} · ${u.mode} · ${usd(price)} · ${u.remaining} remaining${u.mode==='live'?' ('+usd(u.available_cents??u.balance_cents)+' balance)':''}`)
     if(u.remaining<n&&!(u.mode==='live'&&u.auto_topup_enabled))
       throw Error(`Only ${u.remaining} images remaining; this job needs ${n} (${usd(price)}). Run "kugu credits add 10" to top up.`)
-    if(u.mode!=='test'&&!(v.yes||process.env.KUGU_ALLOW_LIVE==='1'))
+    if(!(v.yes||process.env.KUGU_ALLOW_LIVE==='1'))
       throw Error(`Live generation costs ${usd(price)}. Re-run with --yes to confirm.`)
     const retry=v['idempotency-key']
     if(retry)console.error('Idempotency key for retries:',retry)

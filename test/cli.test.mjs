@@ -92,3 +92,11 @@ test('saving a login replaces a permissive config with an owner-only file',{skip
   assert.equal((await stat(file)).mode&0o777,0o600)
   assert.deepEqual(JSON.parse(await readFile(file,'utf8')),{api_key:'sample'})
 })
+
+test('only live pricing is offered and retired flags fail before making requests',async t=>{
+  const {run,requests}=await fixture(t)
+  assert.deepEqual(estimate(3),{num_images:3,live_usd_cents:291})
+  await assert.rejects(run('login','--test'),/Unknown option/)
+  await assert.rejects(run('keys','create','--test','--name','old'),/Unknown option/)
+  assert.equal(requests.length,0)
+})

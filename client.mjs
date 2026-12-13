@@ -8,7 +8,7 @@ export const DEFAULT_ORIGIN='https://kugu.ai'
 export const UNIT_PRICE_CENTS=97
 export function estimate(n){
   if(!Number.isInteger(n)||n<1||n>6)throw Error('num_images must be an integer from 1 to 6.')
-  return {num_images:n,live_usd_cents:n*UNIT_PRICE_CENTS,test_usd_cents:0}
+  return {num_images:n,live_usd_cents:n*UNIT_PRICE_CENTS}
 }
 function idPath(id){
   if(!/^[a-f0-9]{32}$/.test(id))throw Error('Expected a generation ID.')
@@ -23,11 +23,12 @@ export async function credentials(auth={}){
 }
 async function api(path,options={},auth){
   const {key,origin}=await credentials(auth)
+  if(key.startsWith('kugu_test_'))throw Error('This key is retired. Run kugu login or replace KUGU_API_KEY with a live key. Each image costs $0.97.')
   const {timeout=90000,...rest}=options
   const base=new URL(origin)
   if(base.protocol!=='https:'&&!(base.protocol==='http:'&&['127.0.0.1','localhost'].includes(base.hostname)))throw Error('Use HTTPS.')
   const response=await fetch(base.origin+'/api/v1'+path,{...rest,redirect:'error',signal:AbortSignal.timeout(timeout),
-    headers:{...rest.headers,Authorization:'Bearer '+key}})
+    headers:{...rest.headers,'X-Kugu-Client':auth?.source||'cli',Authorization:'Bearer '+key}})
   if(!response.ok)throw await apiError(response)
   if(path.endsWith('.png'))return Buffer.from(await response.arrayBuffer())
   if(response.status===204)return null

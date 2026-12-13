@@ -11,7 +11,7 @@ out of reports and public issues.
 
 ## Protect your account
 
-- Sign in with `kugu login`. Test mode is the default. Run `kugu whoami` to check the active mode.
+- Sign in with `kugu login`. Run `kugu whoami` to check your balance. Every generated image costs $0.97 in credits.
 - The CLI stores a plaintext key in your user configuration directory. Protect access to your account and backups. For CI, use a dedicated key in your secret manager.
 - `kugu logout` requests revocation of the saved login key and clears the saved credentials. It does not revoke keys supplied through your environment.
 - If you lose a device, see a logout error, or suspect a key was exposed, [revoke it in the dashboard](https://kugu.ai/developers/keys/) and review recent jobs.

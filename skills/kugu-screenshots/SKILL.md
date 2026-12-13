@@ -9,7 +9,7 @@ Use Kugu to turn three portrait iPhone UI captures (or an existing Apple App Sto
 
 ## Pricing & Safety Rules
 
-- **Free test mode**: 12 free renders/day with fixed layouts (`kugu login --test` or a `kugu_test_...` key).
+- Every signed-in account gets $5 in one-time welcome credit. Check the current balance and confirm costs before generating.
 - **Live AI design**: **$0.97 USD per generated image** (`$2.91` for 3 screenshots, `$5.82` for 6) across Studio, CLI, HTTP API, and MCP. Failed generations always cost `$0.00`.
 - Always check the estimate and balance **before** running a live job, and confirm spend with the user before passing `--yes` or `approved_live_cents`.
 
