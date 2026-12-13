@@ -20,7 +20,7 @@ Install via npm or Homebrew:
 ```sh
 npm install -g @kuguai/cli
 # or on macOS / Linux:
-brew install musakurel/tap/kugu
+brew install kugu-ai/tap/kugu
 ```
 
 1. **Authenticate & check balance**:

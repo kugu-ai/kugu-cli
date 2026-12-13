@@ -1,15 +1,15 @@
 {
   "name": "@kuguai/cli",
   "version": "1.3.0",
-  "mcpName": "io.github.musakurel/kugu",
+  "mcpName": "ai.kugu/kugu",
   "type": "module",
   "description": "Kugu screenshot CLI and local Model Context Protocol server",
   "homepage": "https://kugu.ai/developers/cli/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/musakurel/kugu-cli.git"
+    "url": "git+https://github.com/kugu-ai/kugu-cli.git"
   },
-  "bugs": "https://github.com/musakurel/kugu-cli/issues",
+  "bugs": "https://github.com/kugu-ai/kugu-cli/issues",
   "license": "MIT",
   "publishConfig": {
     "access": "public",

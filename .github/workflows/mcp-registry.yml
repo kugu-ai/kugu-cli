@@ -7,7 +7,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -16,8 +15,10 @@ jobs:
         run: |
           curl -fsSL https://github.com/modelcontextprotocol/registry/releases/download/v1.8.27/mcp-publisher_linux_amd64.tar.gz | tar -xz mcp-publisher
           chmod +x mcp-publisher
-      - name: Validate and publish server.json via GitHub OIDC
+      - name: Validate and publish server.json via kugu.ai
+        env:
+          MCP_PRIVATE_KEY: ${{ secrets.MCP_REGISTRY_PRIVATE_KEY }}
         run: |
           ./mcp-publisher validate
-          ./mcp-publisher login github-oidc
+          ./mcp-publisher login http --domain kugu.ai
           ./mcp-publisher publish

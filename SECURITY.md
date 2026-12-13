@@ -1,10 +1,10 @@
 # Security
 
-Use the [latest release](https://github.com/musakurel/kugu-cli/releases/latest) for security fixes.
+Use the [latest release](https://github.com/kugu-ai/kugu-cli/releases/latest) for security fixes.
 
 ## Report a vulnerability
 
-[Send a private report through GitHub](https://github.com/musakurel/kugu-cli/security/advisories/new).
+[Send a private report through GitHub](https://github.com/kugu-ai/kugu-cli/security/advisories/new).
 Include the CLI version, operating system, expected behavior and steps to reproduce
 with sample data. Keep API keys, login URLs, customer data and private screenshots
 out of reports and public issues.

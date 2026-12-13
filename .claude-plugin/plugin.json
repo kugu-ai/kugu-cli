@@ -7,7 +7,7 @@
     "url": "https://kugu.ai"
   },
   "homepage": "https://kugu.ai/developers/",
-  "repository": "https://github.com/musakurel/kugu-cli",
+  "repository": "https://github.com/kugu-ai/kugu-cli",
   "license": "MIT",
   "keywords": ["app-store", "screenshots", "ios", "mcp", "cli", "design"],
   "skills": "./skills/",

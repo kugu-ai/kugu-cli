@@ -20,14 +20,14 @@ Use Node.js 22.16 or newer. Install via npm or Homebrew (macOS & Linux):
 npm install -g @kuguai/cli
 
 # Homebrew (macOS & Linux)
-brew install musakurel/tap/kugu
+brew install kugu-ai/tap/kugu
 
 # Agent Skill (Claude Code, Cursor, Windsurf, Codex, Antigravity)
-npx skills add musakurel/kugu-cli
+npx skills add kugu-ai/kugu-cli
 ```
 
 To inspect the package before installing, download the archive and SHA256SUMS
-from the [GitHub release](https://github.com/musakurel/kugu-cli/releases/tag/v1.3.0), then run these commands in the download directory.
+from the [GitHub release](https://github.com/kugu-ai/kugu-cli/releases/tag/v1.3.0), then run these commands in the download directory.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
@@ -38,7 +38,7 @@ npm install -g ./kuguai-cli-1.3.0.tgz
 To verify the build with GitHub CLI, run this in the download directory.
 
 ```sh
-gh attestation verify kuguai-cli-1.3.0.tgz --repo musakurel/kugu-cli
+gh attestation verify kuguai-cli-1.3.0.tgz --repo kugu-ai/kugu-cli
 ```
 
 ## Quick start
@@ -119,7 +119,7 @@ Add `https://kugu.ai/mcp` in any MCP client that supports remote Streamable HTTP
 ### Claude Code Plugin
 
 ```text
-/plugin marketplace add musakurel/kugu-cli
+/plugin marketplace add kugu-ai/kugu-cli
 ```
 
 ## Errors
@@ -132,6 +132,8 @@ and `required_cents`. 409 idempotency mismatches include the existing
 
 Run `npm ci --ignore-scripts` and `npm test`. The tests use a local HTTP server
 and require no Kugu credentials. Inspect release contents with `npm pack --dry-run`.
+
+The GitHub release workflow can publish tagged builds to `@kuguai/cli` using npm trusted publishing. The MCP Registry workflow publishes `ai.kugu/kugu` using the domain proof at `https://kugu.ai/.well-known/mcp-registry-auth`. Publish the npm version before adding it to the registry manifest as a local stdio package.
 
 The client is distributed under the [MIT license](LICENSE). Use of the hosted
 service is subject to the [Kugu terms](https://kugu.ai/#terms).
