@@ -1,0 +1,29 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      kuguApiKey:
+        type: string
+        description: Kugu API key from https://kugu.ai/developers/keys/
+      kuguInputDir:
+        type: string
+        description: Folder containing portrait screenshots (optional when using app_store_url)
+      kuguOutputDir:
+        type: string
+        description: Folder where generated 1320x2868 PNGs are written
+      kuguAllowLive:
+        type: boolean
+        default: false
+        description: Allow billable live AI generations ($0.97/image)
+  commandFunction: |-
+    (config) => ({
+      command: 'npx',
+      args: ['-y', '@kuguai/cli', 'mcp'],
+      env: {
+        ...(config.kuguApiKey ? { KUGU_API_KEY: config.kuguApiKey } : {}),
+        ...(config.kuguInputDir ? { KUGU_INPUT_DIR: config.kuguInputDir } : {}),
+        ...(config.kuguOutputDir ? { KUGU_OUTPUT_DIR: config.kuguOutputDir } : {}),
+        ...(config.kuguAllowLive ? { KUGU_ALLOW_LIVE: '1' } : {})
+      }
+    })

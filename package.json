@@ -1,6 +1,7 @@
 {
   "name": "@kuguai/cli",
-  "version": "1.2.0",
+  "version": "1.2.1",
+  "mcpName": "io.github.musakurel/kugu",
   "type": "module",
   "description": "Kugu screenshot CLI and local Model Context Protocol server",
   "homepage": "https://kugu.ai/developers/cli/",

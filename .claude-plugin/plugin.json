@@ -1,0 +1,20 @@
+{
+  "name": "kugu",
+  "version": "1.2.1",
+  "description": "Design 1320x2868 iPhone App Store screenshots directly from Claude Code using the Kugu remote MCP server and CLI skill ($0.97/image, 12 free test images/day).",
+  "author": {
+    "name": "Kugu",
+    "url": "https://kugu.ai"
+  },
+  "homepage": "https://kugu.ai/developers/",
+  "repository": "https://github.com/musakurel/kugu-cli",
+  "license": "MIT",
+  "keywords": ["app-store", "screenshots", "ios", "mcp", "cli", "design"],
+  "skills": "./skills/",
+  "mcpServers": {
+    "kugu": {
+      "type": "http",
+      "url": "https://kugu.ai/mcp"
+    }
+  }
+}

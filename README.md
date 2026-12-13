@@ -3,30 +3,39 @@
 Generate App Store screenshots from three iPhone captures using the [Kugu API](https://kugu.ai/developers/).
 This repository contains the command-line client and local MCP server. The hosted service processes your images.
 
-[CLI guide](https://kugu.ai/developers/cli/) · [Release notes](CHANGELOG.md) · [Report a security issue](SECURITY.md)
+[CLI guide](https://kugu.ai/developers/cli/) · [MCP guide](https://kugu.ai/developers/mcp/) · [Console](https://kugu.ai/developers/keys/) · [Release notes](CHANGELOG.md) · [Security](SECURITY.md)
+
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_Kugu_MCP-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white)](vscode:mcp/install?%7B%22name%22%3A%22kugu%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fkugu.ai%2Fmcp%22%7D)
+[![Install in Cursor](https://img.shields.io/badge/Cursor-Install_Kugu_MCP-000000?style=flat-square)](cursor://anysphere.cursor-deeplink/mcp/install?name=kugu&config=eyJ1cmwiOiJodHRwczovL2t1Z3UuYWkvbWNwIn0%3D)
 
 ## Install
 
-Use Node.js 22.16 or newer. The Kugu npm package is [@kuguai/cli](https://www.npmjs.com/package/@kuguai/cli).
+Use Node.js 22.16 or newer. Install via npm or Homebrew (macOS & Linux):
 
 ```sh
+# npm (cross-platform)
 npm install -g @kuguai/cli
-kugu --version
+
+# Homebrew (macOS & Linux)
+brew install musakurel/tap/kugu
+
+# Agent Skill (Claude Code, Cursor, Windsurf, Codex, Antigravity)
+npx skills add musakurel/kugu-cli
 ```
 
 To inspect the package before installing, download the archive and SHA256SUMS
-from the [GitHub release](https://github.com/musakurel/kugu-cli/releases/tag/v1.2.0), then run these commands in the download directory.
+from the [GitHub release](https://github.com/musakurel/kugu-cli/releases/tag/v1.2.1), then run these commands in the download directory.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-tar -tzf kuguai-cli-1.2.0.tgz
-npm install -g ./kuguai-cli-1.2.0.tgz
+tar -tzf kuguai-cli-1.2.1.tgz
+npm install -g ./kuguai-cli-1.2.1.tgz
 ```
 
 To verify the build with GitHub CLI, run this in the download directory.
 
 ```sh
-gh attestation verify kuguai-cli-1.2.0.tgz --repo musakurel/kugu-cli
+gh attestation verify kuguai-cli-1.2.1.tgz --repo musakurel/kugu-cli
 ```
 
 ## Quick start
@@ -96,13 +105,19 @@ Set `KUGU_INPUT_DIR` and `KUGU_OUTPUT_DIR` to dedicated directories. Test jobs
 use fixed layouts. Live generation requires `KUGU_ALLOW_LIVE=1` and an exact
 `approved_live_cents` value.
 
-### Remote
+### Remote (recommended)
 
-Add `https://kugu.ai/mcp` in any MCP client that supports remote servers. The
-client discovers OAuth sign-in automatically (`/.well-known/oauth-authorization-server`,
-`/.well-known/oauth-protected-resource`) and opens a consent page — no API key
-to paste. Remote `kugu_generate` takes three inline base64 or data-URL
-captures, and `kugu_download` returns PNGs inline.
+Add `https://kugu.ai/mcp` in any MCP client that supports remote Streamable HTTP servers (Claude, Cursor, VS Code, Windsurf, ChatGPT). The client discovers OAuth 2.1 + PKCE sign-in automatically (`/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource`) and opens a consent page — no API key to paste.
+
+- Pass an Apple App Store URL directly via `app_store_url`, or three inline base64/data-URL captures, to `kugu_generate`.
+- `kugu_download` returns finished `1320 × 2868` PNGs inline.
+- Live runs cost **$0.97 USD per image** and require passing the exact `approved_live_cents` after confirming with the user.
+
+### Claude Code Plugin
+
+```text
+/plugin marketplace add musakurel/kugu-cli
+```
 
 ## Errors
 

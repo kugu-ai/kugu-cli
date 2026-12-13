@@ -1,0 +1,19 @@
+{
+  "name": "kugu",
+  "owner": {
+    "name": "Kugu",
+    "url": "https://kugu.ai"
+  },
+  "metadata": {
+    "description": "Official Kugu plugin marketplace for App Store screenshot generation via CLI and MCP."
+  },
+  "plugins": [
+    {
+      "name": "kugu",
+      "source": "./",
+      "description": "Generate 1320x2868 App Store screenshots from an App Store URL or three captures ($0.97/image, 12 free test images/day).",
+      "version": "1.2.1",
+      "category": "design"
+    }
+  ]
+}

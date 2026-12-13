@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1
+
+- Allow live generations over remote HTTP MCP (`https://kugu.ai/mcp`) using OAuth-authorized live keys and explicit `approved_live_cents` confirmation without requiring a server-side `KUGU_ALLOW_LIVE` override.
+- Add `app_store_url` support directly to the `kugu_generate` MCP tool so AI assistants can design App Store sets directly from an Apple App Store link.
+- Add human-readable `title` and `idempotentHint` annotations to all MCP tools for Anthropic Claude Connectors and MCP Registry compliance.
+- Add Official MCP Registry `server.json`, `mcpName`, `glama.json`, `smithery.yaml`, Agent Skill (`skills/kugu-screenshots/SKILL.md`), and Claude Code plugin manifests.
+
 ## 1.2.0
 
 - Add unified USD credit billing commands (`kugu credits`, `kugu credits add 10|20|50`) and Auto Top-Up management (`kugu credits auto-topup setup|enable|disable|disconnect`).
