@@ -61,6 +61,23 @@ test('estimate checks the supported image count',()=>{
   for(const n of [0,7,1.5])assert.throws(()=>estimate(n))
 })
 
+test('credits add validates $10/$20/$50 and posts checkout request',async t=>{
+  const {run,requests}=await fixture(t,200)
+  await assert.rejects(run('credits','add','15','--no-open'),{code:1,stderr:/10 \| 20 \| 50/})
+  const ok=await run('credits','add','20','--no-open','--json')
+  assert.equal(requests.at(-1)[0],'POST')
+  assert.equal(requests.at(-1)[1],'/api/v1/billing/checkout')
+  assert.ok(ok.stdout)
+})
+
+test('auto-topup commands call billing endpoints',async t=>{
+  const {run,requests}=await fixture(t,200)
+  await run('credits','auto-topup','--json')
+  assert.deepEqual(requests.at(-1),['GET','/api/v1/billing/auto-topup','Bearer external'])
+  await run('credits','auto-topup','enable','--threshold','5','--amount','20','--monthly-limit','100','--json')
+  assert.deepEqual(requests.at(-1),['PATCH','/api/v1/billing/auto-topup','Bearer external'])
+})
+
 
 test('saving a login replaces a permissive config with an owner-only file',{skip:process.platform==='win32'},async t=>{
   const dir=await mkdtemp(join(tmpdir(),'kugu-config-'))

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- Add unified USD credit billing commands (`kugu credits`, `kugu credits add 10|20|50`) and Auto Top-Up management (`kugu credits auto-topup setup|enable|disable|disconnect`).
+- Support generating directly from an Apple App Store URL or numeric ID with `kugu generate --app-store <url-or-id>`.
+- Add formatted terminal tables, live progress spinner, `--json` flag across all commands, and `kugu open [dashboard|billing|keys|requests|studio]`.
+- Default `kugu login` to live mode (use `--test` for free daily test keys); every live image costs $0.97 USD across Studio, CLI, and API.
+
 ## 1.1.3
 
 - Save new logins by replacing the old file atomically with an owner-only file on POSIX systems.

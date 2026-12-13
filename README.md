@@ -15,32 +15,35 @@ kugu --version
 ```
 
 To inspect the package before installing, download the archive and SHA256SUMS
-from the [GitHub release](https://github.com/musakurel/kugu-cli/releases/tag/v1.1.3), then run these commands in the download directory.
+from the [GitHub release](https://github.com/musakurel/kugu-cli/releases/tag/v1.2.0), then run these commands in the download directory.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-tar -tzf kuguai-cli-1.1.3.tgz
-npm install -g ./kuguai-cli-1.1.3.tgz
+tar -tzf kuguai-cli-1.2.0.tgz
+npm install -g ./kuguai-cli-1.2.0.tgz
 ```
 
 To verify the build with GitHub CLI, run this in the download directory.
 
 ```sh
-gh attestation verify kuguai-cli-1.1.3.tgz --repo musakurel/kugu-cli
+gh attestation verify kuguai-cli-1.2.0.tgz --repo musakurel/kugu-cli
 ```
 
 ## Quick start
 
 ```sh
 kugu login
-kugu whoami
-kugu generate home.png detail.png settings.png --app "My App" --out ./designs
+kugu credits add 10
+kugu generate home.png detail.png settings.png --app "My App" --yes --out ./designs
 ```
 
-Replace the three filenames with your own portrait captures. Use sample data.
-The command sends the images, filenames, app name and any brief to Kugu.
-Test sign-in gives you fixed layouts and sample headlines. Live access requires
-approval. See [data handling](https://kugu.ai/#privacy) before uploading.
+Or pull directly from an App Store link:
+
+```sh
+kugu generate --app-store https://apps.apple.com/us/app/obsidian-connected-notes/id1557175442 --yes
+```
+
+Every live image costs **$0.97 USD** across Kugu Studio, CLI, and HTTP API. Pass `--test` to `kugu login` for 12 free daily test renders with fixed layouts. See [data handling](https://kugu.ai/#privacy) before uploading.
 
 
 ## Sign in
@@ -58,19 +61,25 @@ https://kugu.ai/developers/keys/ if you prefer.
 ## Commands
 
 ```sh
-kugu whoami                    # key mode and remaining images
-kugu usage                     # same as whoami
+kugu whoami                    # key mode, USD balance, and remaining images
+kugu credits                   # USD balance, auto top-up status, and billing history
+kugu credits add 10            # add $10, $20, or $50 via Dodo Payments
+kugu credits auto-topup setup --threshold 5 --amount 20 --monthly-limit 100
+kugu open [dashboard|billing|keys|requests|studio]
 kugu keys                      # list API keys on this account
-kugu keys create --name "CI" [--live]
+kugu keys create --name "CI" [--live | --test]
 kugu keys revoke KEY_ID
 kugu jobs                      # recent generations for this key
 kugu estimate --num-images 3
 kugu generate home.png detail.png settings.png --app "My App" \
   --num-images 3 --out ./designs [--yes] [--callback https://example.com/hook]
+kugu generate --app-store <url-or-id> --num-images 3 --yes
 kugu status ID
 kugu download ID --out ./designs
 kugu mcp                       # run the local stdio MCP server
 ```
+
+Pass `--json` to any command for machine-readable output (piped stdout automatically outputs JSON).
 
 Live keys spend 97 US cents per output. `kugu generate` prints an estimate and
 asks for `--yes` (or `KUGU_ALLOW_LIVE=1`) before spending. For reliable retries, pass the same

@@ -7,7 +7,7 @@ const sha256=b=>createHash('sha256').update(b).digest('base64url')
 const openers={
   darwin:'open',win32:'cmd',linux:'xdg-open'
 }
-function openBrowser(url){
+export function openBrowser(url){
   const cmd=openers[process.platform]||'xdg-open'
   if(cmd==='cmd')execFile('cmd',['/c','start','',url],()=>{})
   else execFile(cmd,[url],()=>{})
@@ -44,7 +44,7 @@ function waitForCode(port,state,timeoutMs){
     server.listen(port,'127.0.0.1')
   })
 }
-export async function login({origin='https://kugu.ai',scope='test',timeoutMs=300000}={}){
+export async function login({origin='https://kugu.ai',scope='live',timeoutMs=300000}={}){
   const base=new URL(origin)
   if(base.protocol!=='https:'&&!(base.protocol==='http:'&&['127.0.0.1','localhost'].includes(base.hostname)))throw Error('Use HTTPS.')
   const id=await clientId(base.origin,'Kugu CLI')

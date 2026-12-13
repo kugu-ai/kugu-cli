@@ -5,9 +5,10 @@ import {setTimeout as sleep} from 'node:timers/promises'
 import {loadConfig,idemFile} from './config.mjs'
 
 export const DEFAULT_ORIGIN='https://kugu.ai'
+export const UNIT_PRICE_CENTS=97
 export function estimate(n){
   if(!Number.isInteger(n)||n<1||n>6)throw Error('num_images must be an integer from 1 to 6.')
-  return {num_images:n,live_usd_cents:n*97,test_usd_cents:0}
+  return {num_images:n,live_usd_cents:n*UNIT_PRICE_CENTS,test_usd_cents:0}
 }
 function idPath(id){
   if(!/^[a-f0-9]{32}$/.test(id))throw Error('Expected a generation ID.')
@@ -37,10 +38,19 @@ async function apiError(response){
   const err=new Error(response.status+' '+(data.error||'Kugu request failed'))
   if(data.code)err.code=data.code
   if(data.remaining!==undefined)err.remaining=data.remaining
+  if(data.balance_cents!==undefined)err.balanceCents=data.balance_cents
+  if(data.required_cents!==undefined)err.requiredCents=data.required_cents
   if(data.job_id)err.jobId=data.job_id
   return err
 }
 export const usage=(auth)=>api('/usage',{},auth)
+export const billing=(auth)=>api('/billing',{},auth)
+export const checkoutCredits=(amount_cents,auth)=>api('/billing/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount_cents})},auth)
+export const reconcileBilling=(payload,auth)=>api('/billing/reconcile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload||{})},auth)
+export const autoTopUp=(auth)=>api('/billing/auto-topup',{},auth)
+export const updateAutoTopUp=(payload,auth)=>api('/billing/auto-topup',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload||{})},auth)
+export const setupAutoTopUp=(payload,auth)=>api('/billing/auto-topup/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload||{})},auth)
+export const disconnectAutoTopUp=(auth)=>api('/billing/auto-topup/method',{method:'DELETE'},auth)
 export const jobs=(auth,limit)=>api('/generations'+(limit?'?limit='+encodeURIComponent(limit):''),{},auth)
 export const status=(id,auth)=>api(idPath(id),{},auth)
 export const keys=(auth)=>api('/keys',{},auth)
@@ -90,6 +100,46 @@ function jobForm({app_name,brief='',num_images=3},files){
   for(const {name,buf} of files)form.append('screens',new Blob([buf]),name)
   return form
 }
+export async function fetchAppStore(input){
+  const raw=String(input||'').trim()
+  let id=null,country='us'
+  if(/^\d{5,15}$/.test(raw)){
+    id=raw
+  }else{
+    let u
+    try{u=new URL(raw)}catch{throw Error('Provide an Apple App Store URL (apps.apple.com/…/id123456) or numeric app ID.')}
+    if(!/(^|\.)apple\.com$/i.test(u.hostname))throw Error('Only apps.apple.com URLs are supported for --app-store.')
+    const cm=u.pathname.match(/^\/([a-z]{2})\//i)
+    if(cm)country=cm[1].toLowerCase()
+    const im=u.pathname.match(/id(\d{5,15})/)||u.searchParams.get('id')?.match(/^(\d{5,15})$/)
+    if(!im)throw Error('Could not find an App Store app ID in that URL.')
+    id=im[1]
+  }
+  const lookup=await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(id)}&country=${encodeURIComponent(country)}`,{signal:AbortSignal.timeout(15000)})
+  if(!lookup.ok)throw Error('Apple App Store lookup failed ('+lookup.status+').')
+  const data=await lookup.json()
+  const app=data?.results?.[0]
+  if(!app)throw Error('App not found on the App Store (id'+id+').')
+  const urls=(app.screenshotUrls||[]).slice(0,3)
+  if(urls.length<3)throw Error('This App Store listing has fewer than 3 iPhone screenshots.')
+  const screens=[]
+  for(let i=0;i<3;i++){
+    const hi=urls[i].replace(/\/\d+x\d+bb\.\w+$/,'/1242x2208bb.png')
+    let r=await fetch(hi,{signal:AbortSignal.timeout(20000)})
+    if(!r.ok)r=await fetch(urls[i],{signal:AbortSignal.timeout(20000)})
+    if(!r.ok)throw Error('Could not download App Store screenshot '+(i+1)+'.')
+    const buf=Buffer.from(await r.arrayBuffer())
+    imageBuffer(buf)
+    screens.push({name:`appstore-${id}-0${i+1}.png`,buf})
+  }
+  return {
+    id,country,
+    appName:String(app.trackName||'App').slice(0,65),
+    storeUrl:app.trackViewUrl||raw,
+    genre:app.primaryGenreName||null,
+    screens
+  }
+}
 export async function submit(meta,{root,auth,idem,reuse=true}={}){
   const files=await Promise.all(meta.screens.map(f=>screenshot(f,root)))
   const fp=fingerprint([meta.app_name,meta.num_images,meta.brief||'',...files.map(f=>createHash('sha256').update(f.buf).digest('hex'))])
@@ -106,21 +156,23 @@ export async function submit(meta,{root,auth,idem,reuse=true}={}){
 }
 export async function submitBuffers(meta,files,{auth,idem}={}){
   const clean=files.map((f,i)=>{
-    const buf=Buffer.isBuffer(f)?f:Buffer.from(String(f.data||'').replace(/^data:image\/[a-z]+;base64,/,'',''),'base64')
+    const buf=Buffer.isBuffer(f)?f:Buffer.isBuffer(f?.buf)?f.buf:Buffer.from(String(f.data||'').replace(/^data:image\/[a-z]+;base64,/,''),'base64')
     imageBuffer(buf)
     return {name:f.name||('screen-'+(i+1)+'.png'),buf}
   })
   const form=jobForm(meta,clean)
   if(meta.callback_url)form.set('callback_url',meta.callback_url)
-  return api('/generations',{method:'POST',body:form,headers:{'Idempotency-Key':idem||randomUUID()}},auth)
+  return api('/generations',{method:'POST',body:form,headers:{'Idempotency-Key':idem||randomUUID()},timeout:300000},auth)
 }
-export async function wait(job,auth){
-  const until=Date.now()+1200000
+export async function wait(job,auth,onTick){
+  const started=Date.now(),until=started+1200000
   while(['queued','running'].includes(job.status)){
     if(Date.now()>until)throw Error('Still processing. Run kugu download '+job.id+' later.')
+    if(onTick)onTick(job,Date.now()-started)
     await sleep(3000)
     job=await status(job.id,auth)
   }
+  if(onTick)onTick(job,Date.now()-started)
   return job
 }
 export async function download(job,dir,auth){
