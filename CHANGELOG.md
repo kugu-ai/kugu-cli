@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.2
+
+- Give `kugu login` a dark, responsive browser page with Kugu’s silver swan. The artwork loads locally.
+- Confirm sign-in only after the CLI saves the key. Cancelled and failed sign-ins now show separate messages with retry instructions.
+
 ## 1.3.1
 
 - Move source, release signing, Homebrew and agent skill setup to the Kugu GitHub organization.

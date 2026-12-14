@@ -1,3 +1,4 @@
+import {signInPage} from './signin.mjs'
 import {createHash,randomBytes} from 'node:crypto'
 import {createServer} from 'node:http'
 import {execFile} from 'node:child_process'
@@ -31,20 +32,33 @@ function waitForCode(port,state,timeoutMs){
     const server=createServer((req,res)=>{
       const u=new URL(req.url,'http://127.0.0.1')
       if(u.pathname!=='/callback'){res.writeHead(404);return res.end()}
-      res.writeHead(200,{'Content-Type':'text/html'})
-      res.end('<!doctype html><meta charset="utf-8"><title>Kugu</title><p>Signed in. You can close this tab and return to your terminal.</p>')
+      const respond=status=>{
+        res.writeHead(status==='failed'?400:200,{
+          'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
+          'Referrer-Policy':'no-referrer',
+          'Content-Security-Policy':"default-src 'none'; img-src data:; style-src 'unsafe-inline'; frame-ancestors 'none'"
+        })
+        res.end(signInPage(status))
+      }
+      const code=u.searchParams.get('code')
+      if(u.searchParams.get('state')!==state)return respond('failed')
       server.close()
       clearTimeout(timer)
-      const code=u.searchParams.get('code'),error=u.searchParams.get('error')
-      if(error==='access_denied')return reject(Error('Sign-in was cancelled.'))
-      if(code&&u.searchParams.get('state')===state)resolve(code)
-      else reject(Error('Sign-in did not complete. Run kugu login again.'))
+      if(u.searchParams.get('error')==='access_denied'){
+        respond('cancelled')
+        return reject(Error('Sign-in was cancelled.'))
+      }
+      if(!code||u.searchParams.has('error')){
+        respond('failed')
+        return reject(Error('Sign-in did not complete. Run kugu login again.'))
+      }
+      resolve({code,respond})
     })
     server.on('error',reject)
     server.listen(port,'127.0.0.1')
   })
 }
-export async function login({origin='https://kugu.ai',scope='live',timeoutMs=300000}={}){
+export async function login({origin='https://kugu.ai',scope='live',timeoutMs=300000,open=openBrowser}={}){
   const base=new URL(origin)
   if(base.protocol!=='https:'&&!(base.protocol==='http:'&&['127.0.0.1','localhost'].includes(base.hostname)))throw Error('Use HTTPS.')
   const id=await clientId(base.origin,'Kugu CLI')
@@ -62,14 +76,20 @@ export async function login({origin='https://kugu.ai',scope='live',timeoutMs=300
     code_challenge:sha256(verifier),code_challenge_method:'S256',scope,state}).toString()
   console.error('Opening Kugu sign-in in your browser…')
   console.error(authorize.href)
-  openBrowser(authorize.href)
-  const code=await pending
-  const res=await fetch(base.origin+'/oauth/token',{method:'POST',
-    headers:{'Content-Type':'application/x-www-form-urlencoded'},
-    body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:redirect,
-      client_id:id,code_verifier:verifier})})
-  const token=await res.json().catch(()=>({}))
-  if(!res.ok||!token.access_token)throw Error(token.error_description||token.error||'Kugu did not return a key. Run kugu login again.')
-  await saveConfig({client_id:id,api_key:token.access_token,origin:base.origin,key_id:token.kugu_key_id||null})
-  return token
+  open(authorize.href)
+  const {code,respond}=await pending
+  try{
+    const res=await fetch(base.origin+'/oauth/token',{method:'POST',
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:redirect,
+        client_id:id,code_verifier:verifier})})
+    const token=await res.json().catch(()=>({}))
+    if(!res.ok||!token.access_token)throw Error(token.error_description||token.error||'Kugu did not return a key. Run kugu login again.')
+    await saveConfig({client_id:id,api_key:token.access_token,origin:base.origin,key_id:token.kugu_key_id||null})
+    respond('success')
+    return token
+  }catch(error){
+    respond('failed')
+    throw error
+  }
 }
