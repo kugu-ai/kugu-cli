@@ -1,5 +1,7 @@
 # Kugu CLI and MCP for App Store screenshots
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-kugu-ai-kugu-cli-3245c6a1/badge.svg)](https://www.tensorblock.co/mcp/servers/github-kugu-ai-kugu-cli-3245c6a1)
+
 Kugu generates one to six **1320 × 2868 iPhone PNGs** from three portrait captures. Both the CLI and MCP server also accept an [App Store URL or numeric app ID](https://kugu.ai/learn/app-store-link/) and fetch the first three iPhone screenshots. The hosted [Kugu API](https://kugu.ai/developers/api/) processes the images.
 
 [Pricing](https://kugu.ai/pricing/) is **$0.97 USD per generated screenshot**. Three cost $2.91 and six cost $5.82. The $5 welcome credit is a one-time balance shared by Studio, CLI, API and MCP. You can estimate a job for free.
