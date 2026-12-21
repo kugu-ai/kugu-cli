@@ -11,8 +11,8 @@
     {
       "name": "kugu",
       "source": "./",
-      "description": "Generate 1320x2868 App Store screenshots from an App Store URL or three captures ($0.97/image, $5 one-time welcome credit).",
-      "version": "1.3.0",
+      "description": "Design App Store screenshots from a listing or 3–6 captures. Six images by default at $0.97 each.",
+      "version": "1.4.0",
       "category": "design"
     }
   ]

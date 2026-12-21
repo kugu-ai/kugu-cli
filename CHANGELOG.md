@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0
+
+- **The default is now six images ($5.82).** If your CLI scripts already authorize spending, set `--num-images 3` to keep the previous $2.91 total. MCP clients can set `num_images: 3`. The per-image price stays at $0.97.
+- Custom v1 connects three creative opening frames with three views of the app in use. Whole app captures support full-screen compositions. Listing posters supply real UI excerpts.
+- Supply three to six portrait captures or import a listing. You can request one to six outputs independently of the input count.
+- Read the bundled guide offline with `kugu art-direction` or through the MCP resource `kugu://design/art-direction`.
+- The CLI validates input counts and brief length before uploading. Both MCP transports still require the exact approved amount in cents.
+
 ## 1.3.2
 
 - Give `kugu login` a dark, responsive browser page with Kugu’s silver swan. The artwork loads locally.

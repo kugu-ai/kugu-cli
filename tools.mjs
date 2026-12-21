@@ -1,17 +1,40 @@
 import {z} from 'zod'
-import {estimate,submit,submitBuffers,fetchAppStore,status,download,usage,jobs,image} from './client.mjs'
-import {mkdir,realpath} from 'node:fs/promises'
+import {DEFAULT_NUM_IMAGES,estimate,submit,submitBuffers,fetchAppStore,status,download,usage,jobs,image} from './client.mjs'
+import {mkdir,realpath,readFile} from 'node:fs/promises'
 import {join} from 'node:path'
 
-const count=z.number().int().min(1).max(6).default(3)
-const id={id:z.string().regex(/^[a-f0-9]{32}$/)}
-const callback=z.string().max(2048).regex(/^https:\/\//).optional()
-const appStore=z.string().max(512).optional().describe('Optional Apple App Store URL (apps.apple.com/.../id123456) or numeric app ID to fetch screenshots automatically instead of providing local files or base64 images.')
+// Share immutable schemas across requests. Tool handlers and credentials stay per connection.
+export const guideUri='kugu://design/art-direction'
+const brief=z.string().max(800).optional().describe('Omit for automatic Custom v1 art direction. Otherwise give the audience, benefit, language, UI details to preserve and any exclusions, such as UI only. Keep claims grounded in the source screens and use original artwork.')
+const count=z.number().int().min(1).max(6).default(DEFAULT_NUM_IMAGES).describe('Number of output screenshots, 1 to 6. Defaults to 6 ($5.82).')
+const quote=z.object({num_images:count})
+const account=z.object({})
+const recent=z.object({limit:z.number().int().min(1).max(50).default(20).describe('Maximum number of recent jobs to return, from 1 to 50. Defaults to 20.')})
+const id=z.object({id:z.string().regex(/^[a-f0-9]{32}$/).describe('32-character hexadecimal job ID returned by kugu_generate or kugu_jobs.')})
+const generation={
+  app_name:z.string().min(1).max(65).optional().describe('App name to use in the design. Required when supplying your own captures. Defaults to the App Store name for a listing.'),
+  app_store_url:z.string().max(512).optional().describe('Apple App Store URL or numeric app ID to fetch screenshots automatically. Omit when supplying captures.'),
+  num_images:count,
+  brief,
+  idempotency_key:z.string().regex(/^[\w.:-]{1,128}$/).describe('Unique identifier for this generation request. Reuse it only when retrying the same job to prevent duplicate charges.'),
+  approved_live_cents:z.number().int().nonnegative().default(0).describe('Exact total in US cents from kugu_estimate for this image count. Confirm the amount with the user before spending.'),
+  callback_url:z.string().max(2048).regex(/^https:\/\//).optional().describe('Public HTTPS endpoint to receive a signed webhook when the job finishes.')
+}
+const localGeneration=z.object({...generation,
+  screens:z.array(z.string().min(1)).min(3).max(6).optional().describe('3 to 6 portrait screenshot filenames under KUGU_INPUT_DIR, in order. Required when app_store_url is omitted.')
+})
+const remoteGeneration=z.object({...generation,
+  images:z.array(z.string().min(1)).min(3).max(6).optional().describe('3 to 6 ordered portrait captures as base64 strings or data URLs (PNG, JPEG or WebP, up to 8 MiB each). Required when app_store_url is omitted.')
+})
 
 // mode 'stdio': screens are filenames under KUGU_INPUT_DIR (or app_store_url), downloads write files.
 // mode 'http':  images are inline base64 captures (or app_store_url), downloads return image content.
 export function registerKuguTools(server,{mode='stdio',auth,env=process.env}={}){
   auth={...auth,source:'mcp'}
+  server.registerResource('Kugu screenshot art direction',guideUri,{
+    mimeType:'text/markdown',description:'Plan one original idea across a screenshot campaign and review each frame against product evidence.'
+  },async uri=>({contents:[{uri:uri.href,mimeType:'text/markdown',
+    text:await readFile(new URL('./skills/kugu-screenshots/SKILL.md',import.meta.url),'utf8')}]}))
   const tool=(name,title,description,inputSchema,fn,readOnlyHint=true)=>{
     server.registerTool(name,{title,description,inputSchema,annotations:{title,readOnlyHint,destructiveHint:false,idempotentHint:readOnlyHint,openWorldHint:!readOnlyHint}},
       async input=>{
@@ -22,35 +45,17 @@ export function registerKuguTools(server,{mode='stdio',auth,env=process.env}={})
         }catch(e){return {isError:true,content:[{type:'text',text:e.message}]}}
       })
   }
-  tool('kugu_estimate','Estimate Screenshot Cost','Quote live prices ($0.97/image) in US cents without uploading or spending.',{num_images:count},args=>estimate(args.num_images))
-  tool('kugu_usage','Check Account & Credit Balance','Get key mode, USD credit balance, remaining images and auto top-up status.',{},args=>usage(auth))
-  tool('kugu_jobs','List Recent Generations','List this key\'s recent screenshot generation jobs, newest first.',{limit:z.number().int().min(1).max(50).default(20)},args=>jobs(auth,args.limit))
+  tool('kugu_estimate','Estimate Screenshot Cost','Quote live prices ($0.97/image) in US cents without uploading or spending.',quote,args=>estimate(args.num_images))
+  tool('kugu_usage','Check Account & Credit Balance','Get key mode, USD credit balance, remaining images and auto top-up status.',account,args=>usage(auth))
+  tool('kugu_jobs','List Recent Generations','List this key\'s recent screenshot generation jobs, newest first.',recent,args=>jobs(auth,args.limit))
   tool('kugu_status','Check Generation Status','Check a generation job status and output image URLs. Wait a few seconds between polls.',id,args=>status(args.id,auth))
 
-  const generateSchema=mode==='stdio'?{
-    app_name:z.string().min(1).max(65).optional(),
-    screens:z.array(z.string().min(1)).length(3).optional(),
-    app_store_url:appStore,
-    num_images:count,
-    brief:z.string().max(800).optional(),
-    idempotency_key:z.string().regex(/^[\w.:-]{1,128}$/),
-    approved_live_cents:z.number().int().nonnegative().default(0),
-    callback_url:callback
-  }:{
-    app_name:z.string().min(1).max(65).optional(),
-    images:z.array(z.string().min(1)).length(3).optional(),
-    app_store_url:appStore,
-    num_images:count,
-    brief:z.string().max(800).optional(),
-    idempotency_key:z.string().regex(/^[\w.:-]{1,128}$/),
-    approved_live_cents:z.number().int().nonnegative().default(0),
-    callback_url:callback
-  }
-  const generateDescription=mode==='stdio'
-    ?'Start an App Store screenshot design job using either three portrait screenshots from KUGU_INPUT_DIR or an Apple App Store URL (app_store_url). Live jobs cost $0.97/image; confirm approved_live_cents before spending. Reuse the same idempotency_key when retrying.'
-    :'Start an App Store screenshot design job using either an Apple App Store URL (app_store_url) or three inline base64/data-URL portrait captures (PNG, JPEG or WebP, max 8 MB each). Live jobs cost $0.97/image; pass approved_live_cents after confirming with the user. Reuse the same idempotency_key when retrying.'
+  const generateSchema=mode==='stdio'?localGeneration:remoteGeneration
+  const source=mode==='stdio'?'3 to 6 portrait captures under KUGU_INPUT_DIR':'3 to 6 inline base64 or data URL captures'
+  const generateDescription='Design App Store screenshots from '+source+' or an Apple listing (app_store_url). The default set opens with three creative views and closes with three app screens. Supply full screens for the closing trio. Posters yield continuous UI excerpts. Confirm the exact quote at $0.97 per image with the user before setting approved_live_cents. Reuse the same idempotency_key when retrying.'
 
   tool('kugu_generate','Generate App Store Screenshots',generateDescription,generateSchema,async input=>{
+    if(input.app_store_url&&(input.screens||input.images))throw Error('Choose either app_store_url or supplied captures.')
     const k=await usage(auth)
     if(k.remaining<input.num_images&&!(k.mode==='live'&&k.auto_topup_enabled))
       throw Error(`Only ${k.remaining} image${k.remaining===1?'':'s'} remaining; this job needs ${input.num_images}. Top up credits at https://kugu.ai/developers/keys/#billing`)
@@ -60,17 +65,17 @@ export function registerKuguTools(server,{mode='stdio',auth,env=process.env}={})
     if(input.approved_live_cents!==need)
       throw Error(`Live generation costs $${(need/100).toFixed(2)} USD. Confirm with the user and pass approved_live_cents=${need}.`)
     if(input.app_store_url){
-      const store=await fetchAppStore(input.app_store_url)
+      const store=await fetchAppStore(input.app_store_url,input.num_images)
       const appName=(input.app_name||store.appName).slice(0,65)
       return submitBuffers({...input,app_name:appName},store.screens,{auth,idem:input.idempotency_key})
     }
     if(!input.app_name)throw Error('Provide app_name (or pass app_store_url to fetch it automatically).')
     if(mode==='stdio'){
-      if(!input.screens?.length)throw Error('Provide screens (three filenames under KUGU_INPUT_DIR) or app_store_url.')
+      if(!input.screens?.length)throw Error('Provide screens (3 to 6 filenames under KUGU_INPUT_DIR) or app_store_url.')
       if(!env.KUGU_INPUT_DIR)throw Error('Set KUGU_INPUT_DIR to the folder containing approved screenshots.')
       return submit(input,{root:env.KUGU_INPUT_DIR,auth,idem:input.idempotency_key,reuse:false})
     }
-    if(!input.images?.length)throw Error('Provide images (three base64/data-URL portrait captures) or app_store_url.')
+    if(!input.images?.length)throw Error('Provide images (3 to 6 base64/data-URL portrait captures) or app_store_url.')
     return submitBuffers(input,input.images.map((data,i)=>({data,name:'screen-'+(i+1)+'.png'})),{auth,idem:input.idempotency_key})
   },false)
 

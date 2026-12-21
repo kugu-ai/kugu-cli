@@ -1,6 +1,6 @@
 {
   "name": "@kuguai/cli",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "mcpName": "ai.kugu/kugu",
   "type": "module",
   "description": "Kugu screenshot CLI and local Model Context Protocol server",
@@ -37,6 +37,7 @@
     "config.mjs",
     "mcp.mjs",
     "tools.mjs",
+    "skills/kugu-screenshots/SKILL.md",
     "SECURITY.md",
     "CHANGELOG.md"
   ],

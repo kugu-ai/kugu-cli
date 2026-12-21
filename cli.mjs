@@ -3,7 +3,7 @@ import {parseArgs} from 'node:util'
 import {readFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {
-  DEFAULT_ORIGIN,estimate,submit,submitBuffers,fetchAppStore,status,wait,download,
+  DEFAULT_ORIGIN,DEFAULT_NUM_IMAGES,validateCaptures,estimate,submit,submitBuffers,fetchAppStore,status,wait,download,
   usage,billing,checkoutCredits,autoTopUp,updateAutoTopUp,setupAutoTopUp,disconnectAutoTopUp,
   jobs,keys,createKey,revokeKey
 } from './client.mjs'
@@ -53,10 +53,17 @@ ${c.bold('Credits & auto top-up')}
   kugu credits auto-topup disconnect    Remove saved card and disable Auto Top-Up
 
 ${c.bold('Generate screenshots')}
-  kugu estimate --num-images 3
-  kugu generate a.png b.png c.png --app "My App" [--num-images 3] [--brief "..."]
+  kugu estimate [--num-images N]
+  kugu art-direction                   Read the Custom v1 design guide offline
+  kugu generate a.png b.png c.png [d.png ...] --app "My App" [--num-images N] [--brief "..."]
                 [--out folder] [--yes] [--no-wait] [--idempotency-key unique-id]
-  kugu generate --app-store <url-or-id> [--app "Override"] [--num-images 3] [--yes]
+  kugu generate --app-store <url-or-id> [--app "Override"] [--num-images N] [--yes]
+  --num-images N                        1 to 6 outputs. Default 6 ($5.82). Supply 3 to 6 portrait captures
+                                        or a listing with at least 3 iPhone screenshots.
+  --brief (up to 800 characters)        Omit for automatic art direction. Otherwise give the benefit,
+                                        language, real UI to preserve and exclusions.
+  Custom v1                             Three creative openings, then three views of the app in use.
+                                        Supply whole screens for full UI. Posters yield real UI excerpts.
   kugu status JOB_ID
   kugu download JOB_ID [--out folder]
   kugu jobs                             List recent generations
@@ -68,7 +75,8 @@ ${c.bold('API keys & MCP')}
   kugu mcp                              Start local stdio MCP server
 
 Flags: --json (machine-readable output), --api-key KEY, --origin URL
-Every live image costs $0.97 USD (--yes required). Each account gets $5 in one-time welcome credit.
+Live jobs cost $0.97 per image. Approve spending with --yes or KUGU_ALLOW_LIVE=1.
+The one-time $5 welcome credit covers five images. Use --num-images 3 for the previous $2.91 total.
 https://kugu.ai/developers/cli/`
 
 async function run(){
@@ -81,11 +89,15 @@ async function run(){
   }})
   if(v.version)return console.log(pkg.version)
   if(!cmd||cmd==='help'||v.help)return console.log(help)
+  if(cmd==='art-direction'){
+    const guide=await readFile(new URL('./skills/kugu-screenshots/SKILL.md',import.meta.url),'utf8')
+    return process.stdout.write(v.json?JSON.stringify({guide})+'\n':guide)
+  }
   if(cmd==='mcp')return import('./mcp.mjs')
 
   const auth=v['api-key']?{key:v['api-key']}:{}
   if(v.origin)auth.origin=v.origin
-  const n=Number(v['num-images']??v.num_images??3)
+  const n=Number(v['num-images']??v.num_images??DEFAULT_NUM_IMAGES)
   const pretty=process.stdout.isTTY&&!v.json
   const print=data=>console.log(JSON.stringify(data,null,2))
 
@@ -267,10 +279,13 @@ async function run(){
 
   let job
   if(cmd==='generate'){
+    if(v.brief?.length>800)throw Error('Keep --brief within 800 characters.')
     const appStoreRef=v['app-store']
     if(!appStoreRef&&!v.app)throw Error('Provide --app "App name" (or pass --app-store <url>).')
-    const u=await usage(auth)
+    if(appStoreRef&&args.length)throw Error('Choose either --app-store or local captures.')
+    if(!appStoreRef)validateCaptures(args)
     const price=estimate(n).live_usd_cents
+    const u=await usage(auth)
     console.error(`Estimate: ${n} image${n===1?'':'s'} · ${u.mode} · ${usd(price)} · ${u.remaining} remaining${u.mode==='live'?' ('+usd(u.available_cents??u.balance_cents)+' balance)':''}`)
     if(u.remaining<n&&!(u.mode==='live'&&u.auto_topup_enabled))
       throw Error(`Only ${u.remaining} images remaining; this job needs ${n} (${usd(price)}). Run "kugu credits add 10" to top up.`)
@@ -280,9 +295,9 @@ async function run(){
     if(retry)console.error('Idempotency key for retries:',retry)
     if(appStoreRef){
       console.error('Fetching App Store listing screenshots…')
-      const store=await fetchAppStore(appStoreRef)
+      const store=await fetchAppStore(appStoreRef,n)
       const appName=v.app||store.appName
-      console.error(`Using ${appName} (${store.storeUrl})`)
+      console.error(`Using ${store.screens.length} captures from ${appName} (${store.storeUrl})`)
       job=await submitBuffers({app_name:appName,num_images:n,brief:v.brief||'',callback_url:v.callback},store.screens,{auth,idem:retry})
     }else{
       job=await submit({app_name:v.app,screens:args,num_images:n,brief:v.brief,callback_url:v.callback},{auth,idem:retry})

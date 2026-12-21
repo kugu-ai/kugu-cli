@@ -1,8 +1,12 @@
 # Kugu CLI and MCP for App Store screenshots
 
-Kugu generates one to six **1320 × 2868 iPhone PNGs** from three portrait captures. Both the CLI and MCP server also accept an [App Store URL or numeric app ID](https://kugu.ai/learn/app-store-link/) and fetch the first three iPhone screenshots. The hosted [Kugu API](https://kugu.ai/developers/api/) processes the images.
+Kugu turns real app captures into a set of **six 1320 × 2868 iPhone PNGs by default**. Custom v1 pairs three creative opening frames with three views of the app in use. Choose 1–6 outputs with CLI `--num-images` or MCP `num_images`.
 
-[Pricing](https://kugu.ai/pricing/) is **$0.97 USD per generated screenshot**. Three cost $2.91 and six cost $5.82. The $5 welcome credit is a one-time balance shared by Studio, CLI, API and MCP. You can estimate a job for free.
+**Upgrading from 1.3?** Generation now defaults to $5.82. Set `--num-images 3` or `num_images: 3` before running existing automations to keep the previous $2.91 total.
+
+Supply 3–6 distinct portrait captures (PNG, JPEG or WebP, at least 320 px wide and up to 8 MiB each) or an [App Store URL or numeric app ID](https://kugu.ai/learn/app-store-link/). The client imports the first three iPhone screenshots, then tries additional ones up to the requested output count. Missing extra images do not reduce the output count. The hosted [Kugu API](https://kugu.ai/developers/api/) processes the images.
+
+[Pricing](https://kugu.ai/pricing/) is **$0.97 USD per generated screenshot**. The default six cost $5.82. Three cost $2.91. The $5 welcome credit is a one-time balance shared by Studio, CLI, API and MCP. The welcome credit alone covers up to five images. You can estimate a job for free.
 
 Use Kugu for finished iPhone artwork. If you need editable layers or native iPad or Android designs, start with a design editor. [Compare workflows](https://kugu.ai/compare/best-app-store-screenshot-tools/) or [see examples](https://kugu.ai/developers/mcp/).
 
@@ -13,7 +17,7 @@ Use Kugu for finished iPhone artwork. If you need editable layers or native iPad
 
 ## Install
 
-Use Node.js 22.16 or newer. Install via npm or Homebrew (macOS & Linux):
+Use Node.js 22.16 or newer. Install via npm or Homebrew.
 
 ```sh
 # npm (cross-platform)
@@ -27,33 +31,36 @@ npx skills add kugu-ai/kugu-cli
 ```
 
 To inspect the package before installing, download the archive and SHA256SUMS
-from the [GitHub release](https://github.com/kugu-ai/kugu-cli/releases/tag/v1.3.2), then run these commands in the download directory.
+from the [GitHub release](https://github.com/kugu-ai/kugu-cli/releases/tag/v1.4.0), then run these commands in the download directory.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-tar -tzf kuguai-cli-1.3.2.tgz
-npm install -g ./kuguai-cli-1.3.2.tgz
+tar -tzf kuguai-cli-1.4.0.tgz
+npm install -g ./kuguai-cli-1.4.0.tgz
 ```
 
 To verify the build with GitHub CLI, run this in the download directory.
 
 ```sh
-gh attestation verify kuguai-cli-1.3.2.tgz --repo kugu-ai/kugu-cli
+gh attestation verify kuguai-cli-1.4.0.tgz --repo kugu-ai/kugu-cli
 ```
 
 ## Quick start
 
 ```sh
+kugu art-direction
 kugu login
-kugu estimate --num-images 3
-# Run after approving the $2.91 charge for the default three images.
+kugu estimate
+kugu whoami
+# Run after approving the $5.82 charge for the default six images.
 kugu generate home.png detail.png settings.png --app "My App" --yes --out ./designs
 ```
 
-Or pull directly from an App Store link:
+Or request three outputs from an App Store link after approving $2.91.
 
 ```sh
-kugu generate --app-store https://apps.apple.com/us/app/obsidian-connected-notes/id1557175442 --yes
+kugu estimate --num-images 3
+kugu generate --app-store https://apps.apple.com/us/app/obsidian-connected-notes/id1557175442 --num-images 3 --yes
 ```
 
 The `--yes` flag approves the charge. Check your balance with `kugu credits`. Run `kugu login` again to replace a retired key. See [data handling](https://kugu.ai/#privacy) before uploading.
@@ -71,6 +78,14 @@ the same flow remote MCP clients use. You can also set `KUGU_API_KEY` in the
 environment preferably through a secret manager. Create a key manually at
 https://kugu.ai/developers/keys/ if you prefer.
 
+## Screenshot art direction
+
+Run `kugu art-direction` offline or read the same guide through the MCP resource `kugu://design/art-direction`. Leave the brief empty for automatic art direction. Kugu chooses one visual idea based on your product and varies the scale, colors and layout across the set.
+
+For the clearest last three frames, include three complete in-app screens showing different features. If a listing only shows promotional posters, Kugu uses continuous excerpts of the visible interface. It leaves any hidden controls out. Review small text and product details at full size before publishing.
+
+For specific requirements, use CLI `--brief` or MCP `brief` (up to 800 characters). Include the benefit, language, details to keep visible and any exclusions, including UI-only requests.
+
 ## Commands
 
 ```sh
@@ -83,36 +98,39 @@ kugu keys                      # list API keys on this account
 kugu keys create --name "CI"
 kugu keys revoke KEY_ID
 kugu jobs                      # recent generations for this key
-kugu estimate --num-images 3
+kugu art-direction             # offline design guide
+kugu estimate [--num-images N]
 kugu generate home.png detail.png settings.png --app "My App" \
-  --num-images 3 --out ./designs [--yes] [--callback https://example.com/hook]
-kugu generate --app-store <url-or-id> --num-images 3 --yes
+  [--num-images N] --out ./designs [--yes] [--callback https://example.com/hook]
+kugu generate --app-store <url-or-id> [--num-images N] [--yes]
 kugu status ID
 kugu download ID --out ./designs
 kugu mcp                       # run the local stdio MCP server
 ```
 
-Pass `--json` to any command for machine-readable output (piped stdout automatically outputs JSON).
+Use `--json` for machine-readable output. The design guide prints Markdown unless you pass `--json`.
 
 Live keys spend 97 US cents per output. `kugu generate` prints an estimate and
 asks for `--yes` (or `KUGU_ALLOW_LIVE=1`) before spending. For reliable retries, pass the same
 `--idempotency-key` with the same inputs. The CLI can also reuse the last
 submission key when it was saved successfully. Finished jobs
-stay downloadable for 24 hours; files are never overwritten.
+stay downloadable for 24 hours. Downloads preserve existing files.
 
 ## MCP
+
+Call `kugu_estimate` and `kugu_usage` first. Confirm the exact cost with the user before calling `kugu_generate`. Six images require `approved_live_cents: 582`. For three images set both `num_images: 3` and `approved_live_cents: 291`. Supply a unique `idempotency_key` and reuse it only for retries of the same request. Check `kugu_status` until the job succeeds, then call `kugu_download`.
 
 ### Local (stdio)
 
 Run `kugu-mcp` over stdio. It reads `KUGU_API_KEY` (or the `kugu login` config).
-Set `KUGU_INPUT_DIR` and `KUGU_OUTPUT_DIR` to dedicated directories. Generation requires `KUGU_ALLOW_LIVE=1` and an exact
+Use `screens` for 3–6 filenames under `KUGU_INPUT_DIR` or pass `app_store_url`. Downloads go into a job folder under `KUGU_OUTPUT_DIR`. Generation requires `KUGU_ALLOW_LIVE=1` and an exact
 `approved_live_cents` value.
 
 ### Remote (recommended)
 
 Add `https://kugu.ai/mcp` in any MCP client that supports remote Streamable HTTP servers (Claude, Cursor, VS Code, Windsurf, ChatGPT). The client discovers OAuth 2.1 + PKCE sign-in automatically (`/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource`) and opens a consent page — no API key to paste.
 
-- Pass an Apple App Store URL directly via `app_store_url`, or three inline base64/data-URL captures, to `kugu_generate`.
+- Pass an Apple App Store URL directly via `app_store_url`, or 3–6 inline base64/data-URL captures through `images`, to `kugu_generate`.
 - `kugu_download` returns finished `1320 × 2868` PNGs inline.
 - Live runs cost **$0.97 USD per image** and require passing the exact `approved_live_cents` after confirming with the user.
 

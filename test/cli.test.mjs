@@ -52,12 +52,23 @@ test('server errors include status and message',async t=>{
 
 test('the CLI stops before upload without live confirmation',async t=>{
   const {run,requests}=await fixture(t,200)
-  await assert.rejects(run('generate','1.png','2.png','3.png','--app','Test'),{code:1,stderr:/--yes/})
+  await assert.rejects(run('generate','1.png','2.png','3.png','--app','Test'),{code:1,stderr:/\$5\.82.*--yes/})
   assert.deepEqual(requests,[['GET','/api/v1/usage','Bearer external']])
 })
 
+test('invalid source and output counts fail before account lookup',async t=>{
+  const {run,requests}=await fixture(t,200)
+  for(const n of [2,7]){
+    await assert.rejects(run('generate',...Array(n).fill('a.png'),'--app','Test','--yes'),{code:1,stderr:/3 to 6/})
+  }
+  await assert.rejects(run('generate','--app-store','123456','--num-images','7','--yes'),{code:1,stderr:/1 to 6/})
+  await assert.rejects(run('generate','a.png','--app-store','123456','--yes'),{code:1,stderr:/either/})
+  assert.equal(requests.length,0)
+})
+
 test('estimate checks the supported image count',()=>{
-  assert.equal(estimate(3).live_usd_cents,291)
+  assert.deepEqual(estimate(),{num_images:6,live_usd_cents:582})
+  for(let n=1;n<=6;n++)assert.deepEqual(estimate(n),{num_images:n,live_usd_cents:97*n})
   for(const n of [0,7,1.5])assert.throws(()=>estimate(n))
 })
 

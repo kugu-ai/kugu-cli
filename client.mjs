@@ -6,7 +6,8 @@ import {loadConfig,idemFile} from './config.mjs'
 
 export const DEFAULT_ORIGIN='https://kugu.ai'
 export const UNIT_PRICE_CENTS=97
-export function estimate(n){
+export const DEFAULT_NUM_IMAGES=6
+export function estimate(n=DEFAULT_NUM_IMAGES){
   if(!Number.isInteger(n)||n<1||n>6)throw Error('num_images must be an integer from 1 to 6.')
   return {num_images:n,live_usd_cents:n*UNIT_PRICE_CENTS}
 }
@@ -61,7 +62,7 @@ export const image=(id,index,auth)=>api(idPath(id)+'/images/'+index+'.png',{},au
 
 const MAX_IMAGE=8388608
 function imageBuffer(buf){
-  if(buf.length>MAX_IMAGE)throw Error('Choose a regular image file up to 8 MB.')
+  if(buf.length>MAX_IMAGE)throw Error('Choose a regular image file up to 8 MiB.')
   if(![buf.subarray(1,4).toString()==='PNG',buf[0]===255&&buf[1]===216,buf.subarray(8,12).toString()==='WEBP'].some(Boolean))
     throw Error('Invalid image.')
 }
@@ -75,7 +76,7 @@ async function screenshot(file,root){
   const handle=await open(path,'r')
   try{
     const stat=await handle.stat()
-    if(!stat.isFile()||stat.size>MAX_IMAGE)throw Error('Choose a regular image file up to 8 MB.')
+    if(!stat.isFile()||stat.size>MAX_IMAGE)throw Error('Choose a regular image file up to 8 MiB.')
     const buf=await handle.readFile()
     imageBuffer(buf)
     return {name:basename(path),buf}
@@ -93,15 +94,37 @@ async function recallSubmit(fp){
     return last.fingerprint===fp?last.key:null
   }catch{return null}
 }
-function jobForm({app_name,brief='',num_images=3},files){
+export function validateCaptures(files){
+  if(!Array.isArray(files)||files.length<3||files.length>6)throw Error('Provide 3 to 6 portrait captures.')
+}
+function jobForm({app_name,brief='',num_images=DEFAULT_NUM_IMAGES},files){
   estimate(num_images)
-  if(!app_name||files?.length!==3)throw Error('Provide app_name and exactly three images.')
+  if(!app_name)throw Error('Provide app_name.')
   const form=new FormData()
   form.set('app_name',app_name);form.set('num_images',String(num_images));form.set('brief',brief)
   for(const {name,buf} of files)form.append('screens',new Blob([buf]),name)
   return form
 }
-export async function fetchAppStore(input){
+async function storeScreenshot(url,id,index){
+  const hi=String(url||'').replace(/\/\d+x\d+bb\.\w+$/,'/1242x2208bb.png')
+  for(const src of new Set([hi,url])){
+    if(!src)continue
+    try{
+      const response=await fetch(src,{signal:AbortSignal.timeout(20000)})
+      if(!response.ok)continue
+      const buf=Buffer.from(await response.arrayBuffer())
+      imageBuffer(buf)
+      return {name:`appstore-${id}-0${index+1}.png`,buf}
+    }catch{
+      // A resized asset can be missing or invalid. Try the original URL next.
+    }
+  }
+  // Keep the first three slots stable. Optional later captures can be unavailable.
+  if(index<3)throw Error('Could not download App Store screenshot '+(index+1)+'.')
+  return null
+}
+export async function fetchAppStore(input,limit=3){
+  estimate(limit)
   const raw=String(input||'').trim()
   let id=null,country='us'
   if(/^\d{5,15}$/.test(raw)){
@@ -121,18 +144,9 @@ export async function fetchAppStore(input){
   const data=await lookup.json()
   const app=data?.results?.[0]
   if(!app)throw Error('App not found on the App Store (id'+id+').')
-  const urls=(app.screenshotUrls||[]).slice(0,3)
+  const urls=Array.isArray(app.screenshotUrls)?app.screenshotUrls.slice(0,Math.max(3,limit)):[]
   if(urls.length<3)throw Error('This App Store listing has fewer than 3 iPhone screenshots.')
-  const screens=[]
-  for(let i=0;i<3;i++){
-    const hi=urls[i].replace(/\/\d+x\d+bb\.\w+$/,'/1242x2208bb.png')
-    let r=await fetch(hi,{signal:AbortSignal.timeout(20000)})
-    if(!r.ok)r=await fetch(urls[i],{signal:AbortSignal.timeout(20000)})
-    if(!r.ok)throw Error('Could not download App Store screenshot '+(i+1)+'.')
-    const buf=Buffer.from(await r.arrayBuffer())
-    imageBuffer(buf)
-    screens.push({name:`appstore-${id}-0${i+1}.png`,buf})
-  }
+  const screens=(await Promise.all(urls.map((url,i)=>storeScreenshot(url,id,i)))).filter(Boolean)
   return {
     id,country,
     appName:String(app.trackName||'App').slice(0,65),
@@ -142,8 +156,9 @@ export async function fetchAppStore(input){
   }
 }
 export async function submit(meta,{root,auth,idem,reuse=true}={}){
+  validateCaptures(meta.screens)
   const files=await Promise.all(meta.screens.map(f=>screenshot(f,root)))
-  const fp=fingerprint([meta.app_name,meta.num_images,meta.brief||'',...files.map(f=>createHash('sha256').update(f.buf).digest('hex'))])
+  const fp=fingerprint([meta.app_name,meta.num_images??DEFAULT_NUM_IMAGES,meta.brief||'',...files.map(f=>createHash('sha256').update(f.buf).digest('hex'))])
   let key=idem
   let reused=false
   if(!key&&reuse){key=await recallSubmit(fp);reused=!!key}
@@ -156,6 +171,7 @@ export async function submit(meta,{root,auth,idem,reuse=true}={}){
   return job
 }
 export async function submitBuffers(meta,files,{auth,idem}={}){
+  validateCaptures(files)
   const clean=files.map((f,i)=>{
     const buf=Buffer.isBuffer(f)?f:Buffer.isBuffer(f?.buf)?f.buf:Buffer.from(String(f.data||'').replace(/^data:image\/[a-z]+;base64,/,''),'base64')
     imageBuffer(buf)
