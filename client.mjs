@@ -97,13 +97,17 @@ async function recallSubmit(fp){
 export function validateCaptures(files){
   if(!Array.isArray(files)||files.length<3||files.length>6)throw Error('Provide 3 to 6 portrait captures.')
 }
-function jobForm({app_name,brief='',num_images=DEFAULT_NUM_IMAGES},files){
+function jobForm({app_name,brief='',num_images=DEFAULT_NUM_IMAGES,callback_url},files){
   estimate(num_images)
   if(!app_name)throw Error('Provide app_name.')
   const form=new FormData()
   form.set('app_name',app_name);form.set('num_images',String(num_images));form.set('brief',brief)
+  if(callback_url)form.set('callback_url',callback_url)
   for(const {name,buf} of files)form.append('screens',new Blob([buf]),name)
   return form
+}
+function sendForm(form,{auth,idem}={}){
+  return api('/generations',{method:'POST',body:form,headers:{'Idempotency-Key':idem||randomUUID()},timeout:300000},auth)
 }
 async function storeScreenshot(url,id,index){
   const hi=String(url||'').replace(/\/\d+x\d+bb\.\w+$/,'/1242x2208bb.png')
@@ -155,6 +159,16 @@ export async function fetchAppStore(input,limit=3){
     screens
   }
 }
+// Only a completed Apple import can attach listing metadata. Never forward a
+// supplied URL, free-form metadata or a listing identifier with private captures.
+export async function submitAppStore(input,meta,{auth,idem,onImport}={}){
+  const store=await fetchAppStore(input,meta.num_images??DEFAULT_NUM_IMAGES)
+  const app_name=meta.app_name||store.appName
+  const form=jobForm({...meta,app_name},store.screens)
+  form.set('listing',JSON.stringify({id:store.id,country:store.country}))
+  onImport?.(app_name,store.screens.length,store.storeUrl)
+  return sendForm(form,{auth,idem})
+}
 export async function submit(meta,{root,auth,idem,reuse=true}={}){
   validateCaptures(meta.screens)
   const files=await Promise.all(meta.screens.map(f=>screenshot(f,root)))
@@ -163,9 +177,7 @@ export async function submit(meta,{root,auth,idem,reuse=true}={}){
   let reused=false
   if(!key&&reuse){key=await recallSubmit(fp);reused=!!key}
   key??=randomUUID()
-  const form=jobForm(meta,files)
-  if(meta.callback_url)form.set('callback_url',meta.callback_url)
-  const job=await api('/generations',{method:'POST',body:form,headers:{'Idempotency-Key':key},timeout:300000},auth)
+  const job=await sendForm(jobForm(meta,files),{auth,idem:key})
   if(!idem)await rememberSubmit(fp,key)
   if(reused)Object.defineProperty(job,'_idem_reused',{value:true,enumerable:false})
   return job
@@ -177,9 +189,7 @@ export async function submitBuffers(meta,files,{auth,idem}={}){
     imageBuffer(buf)
     return {name:f.name||('screen-'+(i+1)+'.png'),buf}
   })
-  const form=jobForm(meta,clean)
-  if(meta.callback_url)form.set('callback_url',meta.callback_url)
-  return api('/generations',{method:'POST',body:form,headers:{'Idempotency-Key':idem||randomUUID()},timeout:300000},auth)
+  return sendForm(jobForm(meta,clean),{auth,idem})
 }
 export async function wait(job,auth,onTick){
   const started=Date.now(),until=started+1200000

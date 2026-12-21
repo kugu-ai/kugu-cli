@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1
+
+- Listing imports send the Apple app ID and storefront country so Kugu can check the developer’s public site and press pages for usable in-app screens. File uploads and inline images skip this lookup.
+- Custom v1 reviews the rendered sequence and individual frames before download. The quoted price includes a limited revision and recheck when needed. Six images still cost $5.82.
+- The bundled guide covers first-party research, poster-only listings, private captures and final visual checks.
+
 ## 1.4.0
 
 - **The default is now six images ($5.82).** If your CLI scripts already authorize spending, set `--num-images 3` to keep the previous $2.91 total. MCP clients can set `num_images: 3`. The per-image price stays at $0.97.

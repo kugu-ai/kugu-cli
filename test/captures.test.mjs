@@ -59,3 +59,18 @@ test('source count is independent of requested output count in API submissions',
   await submitBuffers({app_name,num_images:1},Array(6).fill(png),options)
   assert.deepEqual(uploads,[[3,'6'],[6,'1']])
 })
+
+test('private uploads ignore caller-supplied listing metadata and app identifiers',async t=>{
+  const uploads=[]
+  t.mock.method(globalThis,'fetch',async(url,{body})=>{
+    assert.equal(url,'http://127.0.0.1:1/api/v1/generations')
+    uploads.push([...body.keys()].sort())
+    return Response.json({id:'local'})
+  })
+  const options={auth:{key:'fixture',origin:'http://127.0.0.1:1'},idem:'private'}
+  const meta={app_name:'Private',app_store_url:'123456',listing:{id:'123456',country:'us'},sellerUrl:'https://ignored.invalid'}
+  await submit({...meta,screens:Array(3).fill('swan.webp')},{...options,root:import.meta.dirname+'/..'})
+  await submitBuffers(meta,Array(3).fill(png),options)
+  const keys=['app_name','brief','num_images','screens','screens','screens']
+  assert.deepEqual(uploads,[keys,keys])
+})

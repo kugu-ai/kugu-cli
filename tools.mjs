@@ -1,5 +1,5 @@
 import {z} from 'zod'
-import {DEFAULT_NUM_IMAGES,estimate,submit,submitBuffers,fetchAppStore,status,download,usage,jobs,image} from './client.mjs'
+import {DEFAULT_NUM_IMAGES,estimate,submit,submitBuffers,submitAppStore,status,download,usage,jobs,image} from './client.mjs'
 import {mkdir,realpath,readFile} from 'node:fs/promises'
 import {join} from 'node:path'
 
@@ -13,7 +13,7 @@ const recent=z.object({limit:z.number().int().min(1).max(50).default(20).describ
 const id=z.object({id:z.string().regex(/^[a-f0-9]{32}$/).describe('32-character hexadecimal job ID returned by kugu_generate or kugu_jobs.')})
 const generation={
   app_name:z.string().min(1).max(65).optional().describe('App name to use in the design. Required when supplying your own captures. Defaults to the App Store name for a listing.'),
-  app_store_url:z.string().max(512).optional().describe('Apple App Store URL or numeric app ID to fetch screenshots automatically. Omit when supplying captures.'),
+  app_store_url:z.string().max(512).optional().describe('Apple App Store URL or numeric app ID. Kugu checks the developer’s public pages for additional screens when importing a listing. Omit when supplying captures.'),
   num_images:count,
   brief,
   idempotency_key:z.string().regex(/^[\w.:-]{1,128}$/).describe('Unique identifier for this generation request. Reuse it only when retrying the same job to prevent duplicate charges.'),
@@ -52,7 +52,7 @@ export function registerKuguTools(server,{mode='stdio',auth,env=process.env}={})
 
   const generateSchema=mode==='stdio'?localGeneration:remoteGeneration
   const source=mode==='stdio'?'3 to 6 portrait captures under KUGU_INPUT_DIR':'3 to 6 inline base64 or data URL captures'
-  const generateDescription='Design App Store screenshots from '+source+' or an Apple listing (app_store_url). The default set opens with three creative views and closes with three app screens. Supply full screens for the closing trio. Posters yield continuous UI excerpts. Confirm the exact quote at $0.97 per image with the user before setting approved_live_cents. Reuse the same idempotency_key when retrying.'
+  const generateDescription='Design App Store screenshots from '+source+' or an Apple listing (app_store_url). The default set opens with three creative views and closes with three app screens. Supply full screens for the closing trio. When only posters are available, use visible UI excerpts. Visual review and limited revisions are included. Confirm the exact quote at $0.97 per image with the user before setting approved_live_cents. Reuse the same idempotency_key when retrying.'
 
   tool('kugu_generate','Generate App Store Screenshots',generateDescription,generateSchema,async input=>{
     if(input.app_store_url&&(input.screens||input.images))throw Error('Choose either app_store_url or supplied captures.')
@@ -65,9 +65,7 @@ export function registerKuguTools(server,{mode='stdio',auth,env=process.env}={})
     if(input.approved_live_cents!==need)
       throw Error(`Live generation costs $${(need/100).toFixed(2)} USD. Confirm with the user and pass approved_live_cents=${need}.`)
     if(input.app_store_url){
-      const store=await fetchAppStore(input.app_store_url,input.num_images)
-      const appName=(input.app_name||store.appName).slice(0,65)
-      return submitBuffers({...input,app_name:appName},store.screens,{auth,idem:input.idempotency_key})
+      return submitAppStore(input.app_store_url,input,{auth,idem:input.idempotency_key})
     }
     if(!input.app_name)throw Error('Provide app_name (or pass app_store_url to fetch it automatically).')
     if(mode==='stdio'){

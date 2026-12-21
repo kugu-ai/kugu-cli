@@ -31,18 +31,18 @@ npx skills add kugu-ai/kugu-cli
 ```
 
 To inspect the package before installing, download the archive and SHA256SUMS
-from the [GitHub release](https://github.com/kugu-ai/kugu-cli/releases/tag/v1.4.0), then run these commands in the download directory.
+from the [GitHub release](https://github.com/kugu-ai/kugu-cli/releases/tag/v1.4.1), then run these commands in the download directory.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-tar -tzf kuguai-cli-1.4.0.tgz
-npm install -g ./kuguai-cli-1.4.0.tgz
+tar -tzf kuguai-cli-1.4.1.tgz
+npm install -g ./kuguai-cli-1.4.1.tgz
 ```
 
 To verify the build with GitHub CLI, run this in the download directory.
 
 ```sh
-gh attestation verify kuguai-cli-1.4.0.tgz --repo kugu-ai/kugu-cli
+gh attestation verify kuguai-cli-1.4.1.tgz --repo kugu-ai/kugu-cli
 ```
 
 ## Quick start
@@ -82,7 +82,11 @@ https://kugu.ai/developers/keys/ if you prefer.
 
 Run `kugu art-direction` offline or read the same guide through the MCP resource `kugu://design/art-direction`. Leave the brief empty for automatic art direction. Kugu chooses one visual idea based on your product and varies the scale, colors and layout across the set.
 
-For the clearest last three frames, include three complete in-app screens showing different features. If a listing only shows promotional posters, Kugu uses continuous excerpts of the visible interface. It leaves any hidden controls out. Review small text and product details at full size before publishing.
+For the clearest last three frames, include three complete in-app screens showing different features. File uploads and inline images use your supplied captures and skip public research.
+
+When you import an Apple listing, the CLI or MCP server sends the Apple app ID and storefront country along with the imported screenshots. Kugu checks the developer’s public site and press pages for usable screens. Public assets can be missing, out of date or too small. If only promotional posters are usable, Kugu keeps continuous excerpts of the visible interface and leaves hidden controls out.
+
+Before download, the hosted workflow reviews the rendered set together and inspects individual frames. It can make a limited revision and recheck the result within the same quote. Review the final PNGs at full size for small text, real UI details and current product claims. Starting a new generation is a separate paid request.
 
 For specific requirements, use CLI `--brief` or MCP `brief` (up to 800 characters). Include the benefit, language, details to keep visible and any exclusions, including UI-only requests.
 

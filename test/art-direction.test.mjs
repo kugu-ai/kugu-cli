@@ -43,12 +43,14 @@ test('CLI checks brief length before upload and sends the approved brief intact'
   assert.equal(uploads.length,1)
   assert.equal(uploads[0].url,'/api/v1/generations')
   assert.equal(uploads[0].source,'cli')
+  assert.equal(uploads[0].body.has('listing'),false)
   assert.equal(uploads[0].body.get('brief'),limit)
   assert.equal(uploads[0].body.getAll('screens').length,3)
   assert.equal(uploads[0].body.get('num_images'),'3')
   await run('',...captures,'--yes')
   const next=requests.at(-1).body
   assert.equal(next.getAll('screens').length,6)
+  assert.equal(next.has('listing'),false)
   assert.equal(next.get('num_images'),'6')
 })
 
@@ -75,6 +77,7 @@ for(const mode of ['stdio','http']){
     t.after(async()=>{await client.close();await server.close()})
     const schema=(await client.listTools()).tools.find(tool=>tool.name==='kugu_generate').inputSchema
     const field=mode==='stdio'?'screens':'images'
+    assert.equal(schema.properties.listing,undefined)
     assert.equal(schema.properties[field].minItems,3)
     assert.equal(schema.properties[field].maxItems,6)
     assert.equal(schema.properties.num_images.default,6)
@@ -97,6 +100,7 @@ for(const mode of ['stdio','http']){
     const result=await run({approved_live_cents:291})
     assert.ok(!result.isError,result.content[0].text)
     assert.equal(uploads.length,1)
+    assert.equal(uploads[0].has('listing'),false)
     assert.equal(uploads[0].get('brief'),limit)
     assert.equal(uploads[0].getAll('screens').length,3)
     const six={num_images:undefined,[field]:[...args[field],...args[field]],idempotency_key:'six'}
@@ -106,6 +110,7 @@ for(const mode of ['stdio','http']){
     assert.equal(uploads.length,1)
     const approved=await run({...six,approved_live_cents:582})
     assert.ok(!approved.isError,approved.content[0].text)
+    assert.equal(uploads[1].has('listing'),false)
     assert.equal(uploads[1].get('num_images'),'6')
     assert.equal(uploads[1].getAll('screens').length,6)
     const listing=await client.callTool({name:'kugu_generate',arguments:{
@@ -113,6 +118,7 @@ for(const mode of ['stdio','http']){
     }})
     assert.ok(!listing.isError,listing.content[0].text)
     assert.equal(uploads[2].getAll('screens').length,6)
+    assert.deepEqual(uploads[2].getAll('listing'),[JSON.stringify({id:'123456',country:'us'})])
   })
 }
 
@@ -132,4 +138,33 @@ test('CLI and a real stdio MCP session expose the same bundled guide without cre
   const guide=resources.find(r=>r.uri==='kugu://design/art-direction')
   assert.ok(guide)
   assert.equal((await client.readResource(guide)).contents[0].text,stdout)
+})
+
+test('CLI listing upload includes only the normalized Apple ID and storefront as listing metadata',async()=>{
+  // Mock the child process network so the command cannot reach Apple or a live Kugu account.
+  const setup=`
+    globalThis.fetch=async (url,{body,headers})=>{
+      if(url.endsWith('/usage'))return Response.json({remaining:6,mode:'live'})
+      if(url==='https://itunes.apple.com/lookup?id=123456&country=fr')return Response.json({results:[{
+        trackName:'Public app',sellerUrl:'https://ignored.invalid/',trackViewUrl:'https://ignored.invalid/store',
+        screenshotUrls:[1,2,3].map(i=>'https://fixture.invalid/'+i+'.png')
+      }]})
+      if(url.startsWith('https://fixture.invalid/'))return new Response(Buffer.from('iVBORw0KGgo=','base64'))
+      if(url.endsWith('/generations'))return Response.json({
+        id:'listing-job',keys:[...body.keys()].sort(),listing:body.getAll('listing'),app:body.get('app_name'),
+        count:body.get('num_images'),callback:body.get('callback_url'),idem:headers['Idempotency-Key']
+      })
+      throw Error('Unexpected request '+url)
+    }
+  `
+  const {stdout}=await promisify(execFile)(process.execPath,[
+    '--import','data:text/javascript,'+encodeURIComponent(setup),'cli.mjs','generate','--app-store',
+    'https://apps.apple.com/FR/app/budget/id123456?ref=discard','--app','Override',
+    '--callback','https://callback.invalid/notify','--idempotency-key','listing','--no-wait','--yes','--json'
+  ],{cwd:root,env:{KUGU_API_KEY:'fixture',KUGU_ORIGIN:'http://127.0.0.1:1'}})
+  assert.deepEqual(JSON.parse(stdout),{
+    id:'listing-job',keys:['app_name','brief','callback_url','listing','num_images','screens','screens','screens'],
+    listing:[JSON.stringify({id:'123456',country:'fr'})],app:'Override',count:'6',
+    callback:'https://callback.invalid/notify',idem:'listing'
+  })
 })

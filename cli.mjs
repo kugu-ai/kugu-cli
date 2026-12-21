@@ -3,7 +3,7 @@ import {parseArgs} from 'node:util'
 import {readFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {
-  DEFAULT_ORIGIN,DEFAULT_NUM_IMAGES,validateCaptures,estimate,submit,submitBuffers,fetchAppStore,status,wait,download,
+  DEFAULT_ORIGIN,DEFAULT_NUM_IMAGES,validateCaptures,estimate,submit,submitAppStore,status,wait,download,
   usage,billing,checkoutCredits,autoTopUp,updateAutoTopUp,setupAutoTopUp,disconnectAutoTopUp,
   jobs,keys,createKey,revokeKey
 } from './client.mjs'
@@ -63,7 +63,8 @@ ${c.bold('Generate screenshots')}
   --brief (up to 800 characters)        Omit for automatic art direction. Otherwise give the benefit,
                                         language, real UI to preserve and exclusions.
   Custom v1                             Three creative openings, then three views of the app in use.
-                                        Supply whole screens for full UI. Posters yield real UI excerpts.
+                                        Listing imports check the developer’s public pages for usable UI.
+                                        Visual review and limited revisions are included in the quote.
   kugu status JOB_ID
   kugu download JOB_ID [--out folder]
   kugu jobs                             List recent generations
@@ -295,10 +296,10 @@ async function run(){
     if(retry)console.error('Idempotency key for retries:',retry)
     if(appStoreRef){
       console.error('Fetching App Store listing screenshots…')
-      const store=await fetchAppStore(appStoreRef,n)
-      const appName=v.app||store.appName
-      console.error(`Using ${store.screens.length} captures from ${appName} (${store.storeUrl})`)
-      job=await submitBuffers({app_name:appName,num_images:n,brief:v.brief||'',callback_url:v.callback},store.screens,{auth,idem:retry})
+      job=await submitAppStore(appStoreRef,{app_name:v.app,num_images:n,brief:v.brief,callback_url:v.callback},{
+        auth,idem:retry,
+        onImport:(name,count,url)=>console.error(`Using ${count} captures from ${name} (${url})`)
+      })
     }else{
       job=await submit({app_name:v.app,screens:args,num_images:n,brief:v.brief,callback_url:v.callback},{auth,idem:retry})
     }
