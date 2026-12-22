@@ -24,6 +24,14 @@ Omit the brief for automatic art direction. If there is a specific request, use 
 - Build a physical idea out of the app's action. An object may be absent from the interface if it makes that action easier to understand. Change its role, scale or material across the set. Keep the lighting, type family and palette related. Never lift objects or artwork from another campaign. Honor UI-only requests.
 - For the final three, prioritize three different complete app screens. Keep the navigation and controls visible, vary a gentle tilt or headline placement and reserve artwork for the space around the UI. Finish with a reason to return.
 
+## Choose backgrounds
+
+Let Kugu choose backgrounds automatically from the concept and the action on each screen. Start with flat colors. Use at most two accents in a set of five or six, or one in a shorter set. Leave the whole set flat if the product already tells the story.
+
+- Give each accent a different purpose. Light can separate an object from its surroundings. A graphic can echo the app’s action, such as a waveform behind an audio clip. Keep busy comparisons and UI-only requests flat.
+- One accent can be an original illustrated or photographic scene. It uses a spare slot in the existing artwork budget. Skip the scene if all five initial artwork slots are taken. Keep the setting quiet behind text and controls.
+- To request solid colors throughout, include `plain backgrounds` or `flat backgrounds` in the CLI `--brief` or MCP `brief`. Preserve any other requirements in the same brief.
+
 ## Quote and run
 
 A successful image costs $0.97 USD. Six cost $5.82 and three cost $2.91. The one-time $5 welcome credit alone covers five. Failed jobs cost $0. Check balance and estimate for the chosen count. Obtain approval for the exact amount before submitting. Never buy credits, enable auto top-up or reduce the requested count silently.
@@ -39,10 +47,10 @@ For MCP, call `kugu_estimate` and `kugu_usage`. Call `kugu_generate` with `num_i
 
 ## Review before delivery
 
-Before download, the hosted workflow reviews the set together and checks individual renders in detail. It can make a limited revision and inspect the result again within the original quote. A fresh generation requires separate approval, even when the previous set has a flaw.
+The hosted workflow reviews the set together and checks individual renders before applying the final backgrounds. It can make a limited revision and inspect the result again within the original quote. A fresh generation requires separate approval, even when the previous set has a flaw.
 
 After download, review the exported pixels yourself when possible.
 
 1. Read the set at 150 px wide per frame. Check the opening promise, headline rhythm, repeated imagery, scale changes and the connection between the opening and closing trios.
-2. Inspect each PNG at 100%. Compare the visible UI against its source. Check line breaks, contrast, clipping, artwork covering controls, labels, prices, ratings and navigation.
+2. Inspect each PNG at 100%. Compare the visible UI against its source. Check that background accents leave headlines and controls easy to read. Inspect line breaks, contrast, clipping, artwork covering controls, labels, prices, ratings and navigation.
 3. Show the full set together. Identify excerpts, older or low-resolution sources, remaining defects and any checks you could not perform. Report only revisions and source discoveries you can verify.

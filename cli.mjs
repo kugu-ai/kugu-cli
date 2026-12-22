@@ -62,6 +62,8 @@ ${c.bold('Generate screenshots')}
                                         or a listing with at least 3 iPhone screenshots.
   --brief (up to 800 characters)        Omit for automatic art direction. Otherwise give the benefit,
                                         language, real UI to preserve and exclusions.
+                                        Kugu chooses backgrounds to fit the concept. Use
+                                        --brief "plain backgrounds" for solid colors throughout.
   Custom v1                             Three creative openings, then three views of the app in use.
                                         Listing imports check the developer’s public pages for usable UI.
                                         Visual review and limited revisions are included in the quote.

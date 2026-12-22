@@ -5,7 +5,7 @@ import {join} from 'node:path'
 
 // Share immutable schemas across requests. Tool handlers and credentials stay per connection.
 export const guideUri='kugu://design/art-direction'
-const brief=z.string().max(800).optional().describe('Omit for automatic Custom v1 art direction. Otherwise give the audience, benefit, language, UI details to preserve and any exclusions, such as UI only. Keep claims grounded in the source screens and use original artwork.')
+const brief=z.string().max(800).optional().describe('Omit for automatic Custom v1 art direction and backgrounds. Otherwise give the audience, benefit, language, UI details to preserve and exclusions, such as UI only. Include "plain backgrounds" or "flat backgrounds" for solid colors throughout. Keep claims grounded in the source screens and use original artwork.')
 const count=z.number().int().min(1).max(6).default(DEFAULT_NUM_IMAGES).describe('Number of output screenshots, 1 to 6. Defaults to 6 ($5.82).')
 const quote=z.object({num_images:count})
 const account=z.object({})
@@ -32,7 +32,7 @@ const remoteGeneration=z.object({...generation,
 export function registerKuguTools(server,{mode='stdio',auth,env=process.env}={}){
   auth={...auth,source:'mcp'}
   server.registerResource('Kugu screenshot art direction',guideUri,{
-    mimeType:'text/markdown',description:'Plan one original idea across a screenshot campaign and review each frame against product evidence.'
+    mimeType:'text/markdown',description:'Plan one original campaign, choose backgrounds and review each frame against product evidence.'
   },async uri=>({contents:[{uri:uri.href,mimeType:'text/markdown',
     text:await readFile(new URL('./skills/kugu-screenshots/SKILL.md',import.meta.url),'utf8')}]}))
   const tool=(name,title,description,inputSchema,fn,readOnlyHint=true)=>{
@@ -52,7 +52,7 @@ export function registerKuguTools(server,{mode='stdio',auth,env=process.env}={})
 
   const generateSchema=mode==='stdio'?localGeneration:remoteGeneration
   const source=mode==='stdio'?'3 to 6 portrait captures under KUGU_INPUT_DIR':'3 to 6 inline base64 or data URL captures'
-  const generateDescription='Design App Store screenshots from '+source+' or an Apple listing (app_store_url). The default set opens with three creative views and closes with three app screens. Supply full screens for the closing trio. When only posters are available, use visible UI excerpts. Visual review and limited revisions are included. Confirm the exact quote at $0.97 per image with the user before setting approved_live_cents. Reuse the same idempotency_key when retrying.'
+  const generateDescription='Design App Store screenshots from '+source+' or an Apple listing (app_store_url). The default set opens with three creative views and closes with three app screens. Supply full screens for the closing trio. When only posters are available, use visible UI excerpts. Kugu chooses background accents to fit the concept. The set may stay flat or use up to two accents (one for fewer than five outputs). Visual review and limited revisions are included. Confirm the exact quote at $0.97 per image with the user before setting approved_live_cents. Reuse the same idempotency_key when retrying.'
 
   tool('kugu_generate','Generate App Store Screenshots',generateDescription,generateSchema,async input=>{
     if(input.app_store_url&&(input.screens||input.images))throw Error('Choose either app_store_url or supplied captures.')

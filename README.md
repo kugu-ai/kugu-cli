@@ -31,18 +31,18 @@ npx skills add kugu-ai/kugu-cli
 ```
 
 To inspect the package before installing, download the archive and SHA256SUMS
-from the [GitHub release](https://github.com/kugu-ai/kugu-cli/releases/tag/v1.4.1), then run these commands in the download directory.
+from the [GitHub release](https://github.com/kugu-ai/kugu-cli/releases/tag/v1.5.0), then run these commands in the download directory.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-tar -tzf kuguai-cli-1.4.1.tgz
-npm install -g ./kuguai-cli-1.4.1.tgz
+tar -tzf kuguai-cli-1.5.0.tgz
+npm install -g ./kuguai-cli-1.5.0.tgz
 ```
 
 To verify the build with GitHub CLI, run this in the download directory.
 
 ```sh
-gh attestation verify kuguai-cli-1.4.1.tgz --repo kugu-ai/kugu-cli
+gh attestation verify kuguai-cli-1.5.0.tgz --repo kugu-ai/kugu-cli
 ```
 
 ## Quick start
@@ -86,9 +86,17 @@ For the clearest last three frames, include three complete in-app screens showin
 
 When you import an Apple listing, the CLI or MCP server sends the Apple app ID and storefront country along with the imported screenshots. Kugu checks the developer’s public site and press pages for usable screens. Public assets can be missing, out of date or too small. If only promotional posters are usable, Kugu keeps continuous excerpts of the visible interface and leaves hidden controls out.
 
-Before download, the hosted workflow reviews the rendered set together and inspects individual frames. It can make a limited revision and recheck the result within the same quote. Review the final PNGs at full size for small text, real UI details and current product claims. Starting a new generation is a separate paid request.
+The hosted workflow reviews each composition and the sequence before applying the final backgrounds. It can make a limited revision and recheck the result within the same quote. Review the exported PNGs at full size for contrast, small text, real UI details and current product claims. Starting a new generation is a separate paid request.
 
 For specific requirements, use CLI `--brief` or MCP `brief` (up to 800 characters). Include the benefit, language, details to keep visible and any exclusions, including UI-only requests.
+
+### Automatic backgrounds
+
+Kugu starts with flat colors and chooses accents only when they help explain the product. For a photo editor, light might separate a product from the background on the first frame. A pixel grid might illustrate background removal on the second. The other four stay flat.
+
+A set can stay entirely flat. Kugu uses at most two distinct accents in five or six frames, or one in shorter sets. One accent may be an original illustrated or photographic scene if there’s room in the existing artwork budget. Pricing stays the same.
+
+To keep solid colors throughout, include `--brief "plain backgrounds"` in your CLI command or set the MCP field `brief` to `"flat backgrounds"`. Both phrases also work as part of a longer brief.
 
 ## Commands
 

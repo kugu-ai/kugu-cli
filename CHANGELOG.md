@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 — 2026-12-22
+
+- Custom v1 now chooses backgrounds to suit the campaign. All frames can stay flat. Up to two of six may use distinct accents, with at most one accent in sets of fewer than five.
+- A single illustrated or photographic scene can use an available slot in the existing artwork budget. The price remains $0.97 per image.
+- Use `--brief "plain backgrounds"` in the CLI or include `flat backgrounds` in the MCP `brief` to keep solid colors throughout.
+
 ## 1.4.1
 
 - Listing imports send the Apple app ID and storefront country so Kugu can check the developer’s public site and press pages for usable in-app screens. File uploads and inline images skip this lookup.

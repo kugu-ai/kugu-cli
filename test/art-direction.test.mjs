@@ -17,6 +17,15 @@ const captures=Array(3).fill('swan.webp')
 const brief='Türkçe. “Harcamalarını yönet” başlığının eğimini ikinci karede kenar boşluğunda, üçüncüde küçük ölçekte kullan. Arayüz açık kalsın. #008844'
 const limit=brief.padEnd(800,'!')
 
+test('CLI help and the offline guide explain how to keep backgrounds flat',async()=>{
+  const run=command=>promisify(execFile)(process.execPath,['cli.mjs',command],{cwd:root,env:{NO_COLOR:'1'}})
+  const help=await run('--help')
+  assert.match(help.stdout,/--brief "plain backgrounds"/)
+  const guide=await run('art-direction')
+  assert.match(guide.stdout,/at most two accents/i)
+  assert.match(guide.stdout,/flat backgrounds/)
+})
+
 test('CLI checks brief length before upload and sends the approved brief intact',async t=>{
   const requests=[]
   const server=createServer(async (req,res)=>{
@@ -32,7 +41,7 @@ test('CLI checks brief length before upload and sends the approved brief intact'
   t.after(()=>server.close())
   const run=(text,...flags)=>promisify(execFile)(process.execPath,[
     'cli.mjs','generate',...captures,'--app','Budget','--brief',text,
-    '--idempotency-key',text?'local-test':'default-six','--no-wait',...flags
+    '--idempotency-key','local-test-'+requests.length,'--no-wait',...flags
   ],{cwd:root,env:{KUGU_API_KEY:'fixture',KUGU_ORIGIN:'http://127.0.0.1:'+server.address().port}})
   await assert.rejects(run(limit+'!','--yes'),{code:1,stderr:/800/})
   assert.equal(requests.length,0)
@@ -52,6 +61,10 @@ test('CLI checks brief length before upload and sends the approved brief intact'
   assert.equal(next.getAll('screens').length,6)
   assert.equal(next.has('listing'),false)
   assert.equal(next.get('num_images'),'6')
+  assert.equal(next.get('brief'),'')
+  const plain='Plain backgrounds. Keep the total visible.'
+  await run(plain,'--yes')
+  assert.equal(requests.at(-1).body.get('brief'),plain)
 })
 
 for(const mode of ['stdio','http']){
@@ -75,7 +88,8 @@ for(const mode of ['stdio','http']){
     await server.connect(serverLink)
     await client.connect(clientLink)
     t.after(async()=>{await client.close();await server.close()})
-    const schema=(await client.listTools()).tools.find(tool=>tool.name==='kugu_generate').inputSchema
+    const {description,inputSchema:schema}=(await client.listTools()).tools.find(tool=>tool.name==='kugu_generate')
+    assert.match(description,/background accents/)
     const field=mode==='stdio'?'screens':'images'
     assert.equal(schema.properties.listing,undefined)
     assert.equal(schema.properties[field].minItems,3)
@@ -84,7 +98,8 @@ for(const mode of ['stdio','http']){
     const quote=await client.callTool({name:'kugu_estimate',arguments:{}})
     assert.deepEqual(JSON.parse(quote.content[0].text),{num_images:6,live_usd_cents:582})
     assert.equal(schema.properties.brief.maxLength,800)
-    assert.ok(schema.properties.brief.description)
+    assert.match(schema.properties.brief.description,/plain backgrounds/)
+    assert.match(schema.properties.brief.description,/flat backgrounds/)
     const args={app_name:'Budget',num_images:3,idempotency_key:'test',brief:limit,
       ...(mode==='stdio'?{screens:captures}:{images:Array(3).fill('iVBORw0KGgo=')})}
     const run=overrides=>client.callTool({name:'kugu_generate',arguments:{...args,...overrides}})
@@ -103,7 +118,7 @@ for(const mode of ['stdio','http']){
     assert.equal(uploads[0].has('listing'),false)
     assert.equal(uploads[0].get('brief'),limit)
     assert.equal(uploads[0].getAll('screens').length,3)
-    const six={num_images:undefined,[field]:[...args[field],...args[field]],idempotency_key:'six'}
+    const six={num_images:undefined,[field]:[...args[field],...args[field]],idempotency_key:'six',brief:'Use flat backgrounds and warm titles.'}
     for(const approved_live_cents of [291,581,583]){
       assert.ok((await run({...six,approved_live_cents})).isError)
     }
@@ -112,11 +127,13 @@ for(const mode of ['stdio','http']){
     assert.ok(!approved.isError,approved.content[0].text)
     assert.equal(uploads[1].has('listing'),false)
     assert.equal(uploads[1].get('num_images'),'6')
+    assert.equal(uploads[1].get('brief'),six.brief)
     assert.equal(uploads[1].getAll('screens').length,6)
     const listing=await client.callTool({name:'kugu_generate',arguments:{
       app_store_url:'123456',approved_live_cents:582,idempotency_key:'listing'
     }})
     assert.ok(!listing.isError,listing.content[0].text)
+    assert.equal(uploads[2].get('brief'),'')
     assert.equal(uploads[2].getAll('screens').length,6)
     assert.deepEqual(uploads[2].getAll('listing'),[JSON.stringify({id:'123456',country:'us'})])
   })
@@ -134,6 +151,7 @@ test('CLI and a real stdio MCP session expose the same bundled guide without cre
   t.after(()=>client.close())
   await client.connect(new StdioClientTransport({command:process.execPath,args:[root+'mcp.mjs'],env}))
   assert.match(client.getInstructions(),/kugu:\/\/design\/art-direction/)
+  assert.match(client.getInstructions(),/plain backgrounds/)
   const {resources}=await client.listResources()
   const guide=resources.find(r=>r.uri==='kugu://design/art-direction')
   assert.ok(guide)

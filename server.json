@@ -3,7 +3,7 @@
   "name": "ai.kugu/kugu",
   "title": "Kugu — App Store Screenshot Designer",
   "description": "Design 1320x2868 iPhone App Store screenshots from an App Store URL or 3–6 captures ($0.97/img).",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "websiteUrl": "https://kugu.ai/developers/mcp/",
   "icons": [
     {
@@ -28,7 +28,7 @@
     {
       "registryType": "npm",
       "identifier": "@kuguai/cli",
-      "version": "1.4.1",
+      "version": "1.5.0",
       "runtimeHint": "npx",
       "packageArguments": [
         {
